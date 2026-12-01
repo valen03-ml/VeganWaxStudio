@@ -93,7 +93,7 @@ CREATE TABLE `material` (
   CONSTRAINT `fk_material_proveedor` FOREIGN KEY (`proveedor_id`) REFERENCES `proveedor` (`id`),
   CONSTRAINT `fk_material_unidad` FOREIGN KEY (`unidad_medida_id`) REFERENCES `unidad_medida` (`id`),
   CONSTRAINT `chk_material_existencias` CHECK ((`cantidad_disponible` >= 0))
-) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -156,6 +156,26 @@ CREATE TABLE `proveedor` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `servicio_depilacion`
+--
+
+DROP TABLE IF EXISTS `servicio_depilacion`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `servicio_depilacion` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `activo` bit(1) NOT NULL,
+  `descripcion` varchar(255) NOT NULL,
+  `duracion_minutos` int NOT NULL,
+  `genero` enum('HOMBRE','MUJER') NOT NULL,
+  `nombre` varchar(100) NOT NULL,
+  `precio` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKlpcx090q2eubiu9ckhmruyps` (`nombre`,`genero`)
+) ENGINE=InnoDB AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `unidad_medida`
 --
 
@@ -204,4 +224,4 @@ CREATE TABLE `usuario` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-27 15:07:39
+-- Dump completed on 2026-12-01 18:46:36

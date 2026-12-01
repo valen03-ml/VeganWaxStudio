@@ -17,10 +17,10 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             HttpServletResponse response,
             Object handler) throws Exception {
 
-        // Recupera la sesión sin crear una nueva
+        // Recupera la sesión sin crear una nueva.
         HttpSession session = request.getSession(false);
 
-        // Comprueba que el usuario ha iniciado sesión
+        // Comprueba que el usuario ha iniciado sesión.
         if (session == null || session.getAttribute("perfil") == null) {
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED,
@@ -28,11 +28,12 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        // Recupera el perfil, la ruta y el método HTTP de la petición.
         String perfil = (String) session.getAttribute("perfil");
         String ruta = request.getRequestURI();
         String metodo = request.getMethod();
 
-        // Comprueba los permisos del perfil
+        // Comprueba si el perfil tiene permiso para realizar la operación.
         if (!tienePermiso(perfil, ruta, metodo)) {
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
@@ -49,39 +50,44 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
      */
     private boolean tienePermiso(String perfil, String ruta, String metodo) {
 
-        // El jefe tiene acceso a todas las funcionalidades
+        // El Jefe tiene acceso a todas las funcionalidades.
         if ("Jefe".equalsIgnoreCase(perfil)) {
             return true;
         }
 
-        // El encargado puede consultar y gestionar productos,
-        // materiales y proveedores, además de registrar ventas.
+        // El Encargado puede consultar y gestionar productos,
+        // materiales, proveedores y servicios de depilación.
         if ("Encargado".equalsIgnoreCase(perfil)) {
 
             if (ruta.startsWith("/api/productos")
                     || ruta.startsWith("/api/categorias-productos")
                     || ruta.startsWith("/api/materiales")
-                    || ruta.startsWith("/api/proveedores")) {
+                    || ruta.startsWith("/api/proveedores")
+                    || ruta.startsWith("/api/servicios-depilacion")) {
                 return true;
             }
 
+            // Puede consultar ventas y registrar nuevas ventas.
             if (ruta.startsWith("/api/ventas")) {
                 return metodo.equals("GET") || metodo.equals("POST");
             }
 
+            // Puede consultar informes y estadísticas.
             return ruta.startsWith("/api/informes")
                     && metodo.equals("GET");
         }
 
-        // El recepcionista puede consultar productos e informes
-        // y registrar ventas.
+        // El Recepcionista puede consultar productos,
+        // servicios de depilación e informes.
         if ("Recepcionista".equalsIgnoreCase(perfil)) {
 
             if (ruta.startsWith("/api/productos")
+                    || ruta.startsWith("/api/servicios-depilacion")
                     || ruta.startsWith("/api/informes")) {
                 return metodo.equals("GET");
             }
 
+            // Puede consultar ventas y registrar nuevas ventas.
             if (ruta.startsWith("/api/ventas")) {
                 return metodo.equals("GET") || metodo.equals("POST");
             }
