@@ -62,9 +62,12 @@ class MaterialServiceTest {
     void registrarMaterialCorrectamente() {
         Material material = crearMaterial();
 
-        when(categoriaInsumoService.buscarCategoriaActiva(1L)).thenReturn(categoria);
-        when(proveedorService.buscarProveedorActivo(1L)).thenReturn(proveedor);
-        when(unidadMedidaService.buscarUnidadActiva(1L)).thenReturn(unidad);
+        when(categoriaInsumoService.buscarCategoriaActiva(1L))
+                .thenReturn(categoria);
+        when(proveedorService.buscarProveedorActivo(1L))
+                .thenReturn(proveedor);
+        when(unidadMedidaService.buscarUnidadActiva(1L))
+                .thenReturn(unidad);
         when(materialRepository.save(any(Material.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
@@ -87,8 +90,10 @@ class MaterialServiceTest {
         when(categoriaInsumoService.buscarCategoriaActiva(1L))
                 .thenThrow(new IllegalArgumentException("Categoría inactiva"));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.registrar(material));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.registrar(material)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -98,12 +103,15 @@ class MaterialServiceTest {
     void rechazarProveedorInvalido() {
         Material material = crearMaterial();
 
-        when(categoriaInsumoService.buscarCategoriaActiva(1L)).thenReturn(categoria);
+        when(categoriaInsumoService.buscarCategoriaActiva(1L))
+                .thenReturn(categoria);
         when(proveedorService.buscarProveedorActivo(1L))
                 .thenThrow(new IllegalArgumentException("Proveedor inactivo"));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.registrar(material));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.registrar(material)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -113,13 +121,17 @@ class MaterialServiceTest {
     void rechazarUnidadInvalida() {
         Material material = crearMaterial();
 
-        when(categoriaInsumoService.buscarCategoriaActiva(1L)).thenReturn(categoria);
-        when(proveedorService.buscarProveedorActivo(1L)).thenReturn(proveedor);
+        when(categoriaInsumoService.buscarCategoriaActiva(1L))
+                .thenReturn(categoria);
+        when(proveedorService.buscarProveedorActivo(1L))
+                .thenReturn(proveedor);
         when(unidadMedidaService.buscarUnidadActiva(1L))
                 .thenThrow(new IllegalArgumentException("Unidad inactiva"));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.registrar(material));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.registrar(material)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -130,11 +142,17 @@ class MaterialServiceTest {
         Material material = crearMaterial();
         material.setCategoria(null);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.registrar(material));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.registrar(material)
+        );
 
-        verifyNoInteractions(categoriaInsumoService, proveedorService,
-                unidadMedidaService, materialRepository);
+        verifyNoInteractions(
+                categoriaInsumoService,
+                proveedorService,
+                unidadMedidaService,
+                materialRepository
+        );
     }
 
     // Comprueba que no se registra un material sin proveedor.
@@ -143,8 +161,10 @@ class MaterialServiceTest {
         Material material = crearMaterial();
         material.setProveedor(null);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.registrar(material));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.registrar(material)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -155,8 +175,10 @@ class MaterialServiceTest {
         Material material = crearMaterial();
         material.setUnidadMedida(null);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.registrar(material));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.registrar(material)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -173,10 +195,14 @@ class MaterialServiceTest {
         datosActualizados.setNombre("Cera vegana premium");
         datosActualizados.setDescripcion("Cera vegana profesional");
 
-        when(materialRepository.findById(1L)).thenReturn(Optional.of(material));
-        when(categoriaInsumoService.buscarCategoriaActiva(1L)).thenReturn(categoria);
-        when(proveedorService.buscarProveedorActivo(1L)).thenReturn(proveedor);
-        when(unidadMedidaService.buscarUnidadActiva(1L)).thenReturn(unidad);
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
+        when(categoriaInsumoService.buscarCategoriaActiva(1L))
+                .thenReturn(categoria);
+        when(proveedorService.buscarProveedorActivo(1L))
+                .thenReturn(proveedor);
+        when(unidadMedidaService.buscarUnidadActiva(1L))
+                .thenReturn(unidad);
         when(materialRepository.save(any(Material.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
@@ -195,10 +221,13 @@ class MaterialServiceTest {
     void rechazarModificacionMaterialInexistente() {
         Material datosActualizados = crearMaterial();
 
-        when(materialRepository.findById(99L)).thenReturn(Optional.empty());
+        when(materialRepository.findById(99L))
+                .thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.modificar(99L, datosActualizados));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.modificar(99L, datosActualizados)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -212,32 +241,58 @@ class MaterialServiceTest {
         Material datosActualizados = crearMaterial();
         datosActualizados.setCategoria(null);
 
-        when(materialRepository.findById(1L)).thenReturn(Optional.of(material));
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.modificar(1L, datosActualizados));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.modificar(1L, datosActualizados)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
 
-    // Comprueba que se desactiva un material conservando sus existencias.
+    // Comprueba que se desactiva correctamente un material sin existencias.
     @Test
-    void desactivarMaterialCorrectamenteConservandoExistencias() {
+    void desactivarMaterialCorrectamenteSinExistencias() {
         Material material = crearMaterial();
         material.setId(1L);
         material.setActivo(true);
-        material.setCantidadDisponible(75);
+        material.setCantidadDisponible(0);
 
-        when(materialRepository.findById(1L)).thenReturn(Optional.of(material));
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
         when(materialRepository.save(any(Material.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
         Material resultado = materialService.desactivar(1L);
 
         assertFalse(resultado.getActivo());
-        assertEquals(75, resultado.getCantidadDisponible());
+        assertEquals(0, resultado.getCantidadDisponible());
 
         verify(materialRepository).save(material);
+    }
+
+    // Comprueba que no se desactiva un material que todavía tiene existencias.
+    @Test
+    void rechazarDesactivacionMaterialConExistencias() {
+        Material material = crearMaterial();
+        material.setId(1L);
+        material.setActivo(true);
+        material.setCantidadDisponible(75);
+
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.desactivar(1L)
+        );
+
+        assertTrue(material.getActivo());
+        assertEquals(75, material.getCantidadDisponible());
+
+        verify(materialRepository, never()).save(any(Material.class));
     }
 
     // Comprueba que no se desactiva un material que ya está inactivo.
@@ -246,10 +301,13 @@ class MaterialServiceTest {
         Material material = crearMaterial();
         material.setActivo(false);
 
-        when(materialRepository.findById(1L)).thenReturn(Optional.of(material));
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.desactivar(1L));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.desactivar(1L)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -257,10 +315,13 @@ class MaterialServiceTest {
     // Comprueba que no se desactiva un material que no existe.
     @Test
     void rechazarDesactivacionMaterialInexistente() {
-        when(materialRepository.findById(99L)).thenReturn(Optional.empty());
+        when(materialRepository.findById(99L))
+                .thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.desactivar(99L));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.desactivar(99L)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -273,7 +334,8 @@ class MaterialServiceTest {
         material.setActivo(false);
         material.setCantidadDisponible(75);
 
-        when(materialRepository.findById(1L)).thenReturn(Optional.of(material));
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
         when(materialRepository.save(any(Material.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
@@ -291,10 +353,13 @@ class MaterialServiceTest {
         Material material = crearMaterial();
         material.setActivo(true);
 
-        when(materialRepository.findById(1L)).thenReturn(Optional.of(material));
+        when(materialRepository.findById(1L))
+                .thenReturn(Optional.of(material));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.reactivar(1L));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.reactivar(1L)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }
@@ -302,10 +367,13 @@ class MaterialServiceTest {
     // Comprueba que no se reactiva un material que no existe.
     @Test
     void rechazarReactivacionMaterialInexistente() {
-        when(materialRepository.findById(99L)).thenReturn(Optional.empty());
+        when(materialRepository.findById(99L))
+                .thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class,
-                () -> materialService.reactivar(99L));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> materialService.reactivar(99L)
+        );
 
         verify(materialRepository, never()).save(any(Material.class));
     }

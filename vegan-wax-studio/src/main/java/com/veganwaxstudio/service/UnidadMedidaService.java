@@ -5,6 +5,8 @@ import com.veganwaxstudio.repository.UnidadMedidaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 // Servicio encargado de consultar y validar las unidades de medida de los materiales.
 @Service
 @Transactional
@@ -12,9 +14,15 @@ public class UnidadMedidaService {
 
     private final UnidadMedidaRepository unidadMedidaRepository;
 
-    // Constructor que permite inyectar el repositorio de unidades de medida.
+    // Constructor para inyectar el repositorio de unidades de medida.
     public UnidadMedidaService(UnidadMedidaRepository unidadMedidaRepository) {
         this.unidadMedidaRepository = unidadMedidaRepository;
+    }
+
+    // Consulta todas las unidades de medida registradas.
+    @Transactional(readOnly = true)
+    public List<UnidadMedida> consultarTodas() {
+        return unidadMedidaRepository.findAll();
     }
 
     // Busca una unidad de medida por su identificador y comprueba que exista y esté activa.
