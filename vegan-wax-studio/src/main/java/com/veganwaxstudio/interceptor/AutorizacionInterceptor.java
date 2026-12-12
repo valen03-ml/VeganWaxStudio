@@ -11,7 +11,6 @@ import jakarta.servlet.http.HttpSession;
 @Component
 public class AutorizacionInterceptor implements HandlerInterceptor {
 
-    // Comprueba la autenticación y los permisos antes de procesar cada petición protegida.
     @Override
     public boolean preHandle(
             HttpServletRequest request,
@@ -21,7 +20,7 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
         // Recupera la sesión existente sin crear una nueva.
         HttpSession session = request.getSession(false);
 
-        // Comprueba que el usuario ha iniciado sesión.
+        // Bloquea el acceso si el usuario no ha iniciado sesión.
         if (session == null || session.getAttribute("perfil") == null) {
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED,
@@ -29,12 +28,14 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // Recupera el perfil, la ruta y el método HTTP de la petición.
+        // Recupera el perfil del usuario autenticado.
         String perfil = (String) session.getAttribute("perfil");
+
+        // Recupera la ruta y el método de la petición.
         String ruta = request.getRequestURI();
         String metodo = request.getMethod();
 
-        // Comprueba si el perfil tiene permiso para acceder a la ruta solicitada.
+        // Comprueba si el perfil tiene permiso para realizar la operación.
         if (!tienePermiso(perfil, ruta, metodo)) {
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
@@ -42,32 +43,27 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // Permite continuar con la petición cuando se cumplen los permisos.
         return true;
     }
 
-    // Determina si la petición corresponde a la API o a una página web.
+    // Comprueba los permisos según se trate de una petición API o web.
     private boolean tienePermiso(String perfil, String ruta, String metodo) {
-
-        // Comprueba los permisos específicos de las rutas de la API.
         if (ruta.startsWith("/api/")) {
             return tienePermisoApi(perfil, ruta, metodo);
         }
 
-        // Comprueba los permisos de acceso a las páginas web.
         return tienePermisoWeb(perfil, ruta, metodo);
     }
 
-    // Comprueba los permisos de acceso a las operaciones de la API.
+    // Comprueba los permisos para las operaciones de la API.
     private boolean tienePermisoApi(String perfil, String ruta, String metodo) {
 
-        // El Jefe tiene acceso a todas las operaciones de la API.
+        // El Jefe tiene acceso a todas las operaciones.
         if ("Jefe".equalsIgnoreCase(perfil)) {
             return true;
         }
 
-        // El Encargado puede consultar y gestionar productos,
-        // materiales, proveedores y servicios de depilación.
+        // Permisos del Encargado.
         if ("Encargado".equalsIgnoreCase(perfil)) {
 
             if (ruta.startsWith("/api/productos")
@@ -78,9 +74,11 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
                 return true;
             }
 
-            // Puede consultar ventas y registrar nuevas ventas.
+            // Puede consultar, registrar ventas y eliminar borradores.
             if (ruta.startsWith("/api/ventas")) {
-                return metodo.equals("GET") || metodo.equals("POST");
+                return metodo.equals("GET")
+                        || metodo.equals("POST")
+                        || metodo.equals("DELETE");
             }
 
             // Puede consultar informes y estadísticas.
@@ -88,40 +86,43 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
                     && metodo.equals("GET");
         }
 
-        // El Recepcionista puede consultar productos,
-        // servicios de depilación e informes.
+        // Permisos del Recepcionista.
         if ("Recepcionista".equalsIgnoreCase(perfil)) {
 
+            // Solo puede consultar productos, servicios e informes.
             if (ruta.startsWith("/api/productos")
                     || ruta.startsWith("/api/servicios-depilacion")
                     || ruta.startsWith("/api/informes")) {
                 return metodo.equals("GET");
             }
 
-            // Puede consultar ventas y registrar nuevas ventas.
+            // Puede consultar, registrar ventas y solicitar la eliminación de borradores.
+            // La comprobación de propiedad se realiza en VentaService.
             if (ruta.startsWith("/api/ventas")) {
-                return metodo.equals("GET") || metodo.equals("POST");
+                return metodo.equals("GET")
+                        || metodo.equals("POST")
+                        || metodo.equals("DELETE");
             }
         }
 
-        // Deniega las operaciones que no están autorizadas.
+        // Deniega cualquier operación no contemplada.
         return false;
     }
 
-    // Comprueba los permisos de acceso a las páginas de la interfaz web.
+    // Comprueba los permisos para las páginas web.
     private boolean tienePermisoWeb(String perfil, String ruta, String metodo) {
 
-        // El Jefe puede acceder a todas las páginas web.
+        // El Jefe tiene acceso a todas las páginas y operaciones.
         if ("Jefe".equalsIgnoreCase(perfil)) {
             return true;
         }
 
-        // Todos los perfiles autenticados pueden cerrar su propia sesión.
+        // Todos los perfiles autenticados pueden cerrar sesión.
         if (ruta.equals("/logout") && metodo.equals("POST")) {
             return true;
         }
 
-        // Todos los perfiles autenticados pueden acceder a la página de inicio.
+        // Todos los perfiles pueden acceder a la página de inicio.
         if (metodo.equals("GET")
                 && (ruta.equals("/")
                 || ruta.equals("/inicio")
@@ -129,7 +130,7 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // El Encargado puede acceder a productos, materiales y servicios.
+        // Permisos del Encargado.
         if ("Encargado".equalsIgnoreCase(perfil)) {
 
             if (metodo.equals("GET")
@@ -139,7 +140,6 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
                 return true;
             }
 
-            // Puede consultar las páginas de ventas e informes.
             if (metodo.equals("GET")
                     && (ruta.equals("/ventas")
                     || ruta.equals("/informes"))) {
@@ -147,7 +147,7 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             }
         }
 
-        // El Recepcionista puede consultar productos y servicios.
+        // Permisos del Recepcionista.
         if ("Recepcionista".equalsIgnoreCase(perfil)) {
 
             if (metodo.equals("GET")
@@ -159,7 +159,7 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             }
         }
 
-        // Deniega las páginas y operaciones que no están autorizadas.
+        // Deniega cualquier operación no contemplada.
         return false;
     }
 }
