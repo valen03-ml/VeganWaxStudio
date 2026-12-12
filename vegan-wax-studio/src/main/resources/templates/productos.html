@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Productos para la venta - Vegan Wax Studio</title>
+
+    <link rel="stylesheet" th:href="@{/css/tabler.min.css}">
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-header {
+            min-height: 65px;
+            padding: 0 24px;
+            border-bottom: 1px solid #e6e7e9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .main-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            padding: 24px 16px;
+            border-right: 1px solid #e6e7e9;
+            background-color: #ffffff;
+        }
+
+        .sidebar .navbar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            white-space: normal;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+
+        .sidebar .nav-link-title {
+            display: block;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #f0f2f5;
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 32px;
+        }
+
+        .filter-panel {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e6e7e9;
+            padding: 16px 20px;
+        }
+
+        .filter-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #354052;
+        }
+
+        .filter-panel .form-label {
+            font-size: 12px;
+            margin-bottom: 4px;
+            color: #626976;
+        }
+
+        .filter-panel .form-control,
+        .filter-panel .form-select {
+            min-height: 34px;
+            height: 34px;
+            font-size: 13px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+
+        .filter-panel .btn {
+            min-height: 34px;
+            font-size: 13px;
+            padding: 5px 12px;
+        }
+
+        .filter-counter {
+            font-size: 12px;
+            color: #626976;
+        }
+
+        .acciones-producto {
+            white-space: nowrap;
+            min-width: 190px;
+        }
+
+        .acciones-producto .btn {
+            margin: 2px;
+        }
+
+        .modal-producto {
+            width: min(600px, calc(100% - 32px));
+            max-width: 600px;
+            border: none;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-producto::backdrop {
+            background: rgba(24, 36, 51, 0.55);
+        }
+
+        .modal-producto .modal-contenido {
+            padding: 24px;
+        }
+
+        .modal-producto .modal-cabecera {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-producto .modal-pie {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .mensaje-resultado {
+            display: none;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 767px) {
+            .main-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                border-right: none;
+                border-bottom: 1px solid #e6e7e9;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .main-header {
+                padding: 12px 16px;
+                flex-wrap: wrap;
+            }
+
+            .filter-panel {
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <!-- Cabecera superior. -->
+    <header class="main-header">
+        <h1 class="navbar-brand mb-0">Vegan Wax Studio</h1>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-secondary">
+                <strong th:text="${session.nombreUsuario}">Usuario</strong>
+            </span>
+
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-danger">
+                    Cerrar sesión
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="main-layout">
+
+        <!-- Menú lateral. -->
+        <aside class="sidebar">
+            <nav class="navbar-nav">
+
+                <a class="nav-link" th:href="@{/inicio}">
+                    <span class="nav-link-title">Inicio</span>
+                </a>
+
+                <a class="nav-link"
+                   th:if="${session.perfil == 'Jefe'}"
+                   th:href="@{/centro}">
+                    <span class="nav-link-title">Datos del centro</span>
+                </a>
+
+                <a class="nav-link active" th:href="@{/productos}">
+                    <span class="nav-link-title">Productos para la venta</span>
+                </a>
+
+                <a class="nav-link"
+                   th:if="${session.perfil == 'Jefe' or session.perfil == 'Encargado'}"
+                   th:href="@{/materiales}">
+                    <span class="nav-link-title">
+                        Materiales para servicios de depilación
+                    </span>
+                </a>
+
+                <a class="nav-link" th:href="@{/servicios-depilacion}">
+                    <span class="nav-link-title">Servicios de depilación</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/ventas}">
+                    <span class="nav-link-title">Ventas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/informes}">
+                    <span class="nav-link-title">Informes y estadísticas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/inventario}">
+                    <span class="nav-link-title">Inventario</span>
+                </a>
+
+                <a class="nav-link"
+                   th:if="${session.perfil == 'Jefe'}"
+                   th:href="@{/usuarios}">
+                    <span class="nav-link-title">Usuarios y permisos</span>
+                </a>
+
+            </nav>
+        </aside>
+
+        <!-- Contenido principal. -->
+        <main class="main-content">
+
+            <div class="page-header mb-4">
+                <div>
+                    <h2 class="page-title">Productos para la venta</h2>
+                    <div class="text-secondary mt-1">
+                        Consulta los productos destinados a la venta en el centro,
+                        sus precios, existencias y estado.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+
+                <!-- Cabecera de la tarjeta y botón de registro. -->
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h3 class="card-title mb-0">Productos registrados</h3>
+
+                    <button type="button"
+                            id="nuevoProducto"
+                            class="btn btn-primary"
+                            th:if="${session.perfil == 'Jefe' or session.perfil == 'Encargado'}">
+                        <span class="me-1">+</span> Nuevo producto
+                    </button>
+                </div>
+
+                <!-- Mensajes de resultado. -->
+                <div class="px-3 pt-3">
+                    <div id="mensajeResultado"
+                         class="alert mensaje-resultado"
+                         role="alert">
+                    </div>
+                </div>
+
+                <!-- Filtros de búsqueda. -->
+                <div class="filter-panel">
+                    <div class="filter-title">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="16"
+                             height="16"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             style="vertical-align: -3px; margin-right: 5px;">
+                            <path d="M4 6h16M7 12h10m-7 6h4"/>
+                        </svg>
+                        Filtros de búsqueda
+                    </div>
+
+                    <div class="row g-2">
+
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label for="buscarProducto" class="form-label">Nombre</label>
+                            <input type="text"
+                                   id="buscarProducto"
+                                   class="form-control"
+                                   placeholder="Buscar producto...">
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label for="filtrarCategoria" class="form-label">Categoría</label>
+                            <select id="filtrarCategoria" class="form-select">
+                                <option value="">Todas las categorías</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-2">
+                            <label for="filtrarEstado" class="form-label">Estado</label>
+                            <select id="filtrarEstado" class="form-select">
+                                <option value="">Todos</option>
+                                <option value="activo">Activo</option>
+                                <option value="inactivo">Inactivo</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-2">
+                            <label for="ordenarProductos" class="form-label">Ordenar por</label>
+                            <select id="ordenarProductos" class="form-select">
+                                <option value="0">Código</option>
+                                <option value="1" selected>Nombre</option>
+                                <option value="2">Marca</option>
+                                <option value="3">Categoría</option>
+                                <option value="4">Precio</option>
+                                <option value="5">Existencias</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-1">
+                            <label for="sentidoOrden" class="form-label">Sentido</label>
+                            <select id="sentidoOrden" class="form-select">
+                                <option value="asc">↑</option>
+                                <option value="desc">↓</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-1 d-flex align-items-end">
+                            <button type="button"
+                                    id="limpiarFiltros"
+                                    class="btn btn-outline-secondary w-100">
+                                Limpiar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="filter-counter mt-2">
+                        Productos encontrados:
+                        <strong id="contadorProductos">0</strong>
+                    </div>
+                </div>
+
+                <!-- Tabla de productos. -->
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+                        <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Marca</th>
+                            <th>Categoría</th>
+                            <th>Precio</th>
+                            <th>Existencias</th>
+                            <th>Estado</th>
+
+                            <th th:if="${session.perfil == 'Jefe' or session.perfil == 'Encargado'}">
+                                Acciones
+                            </th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="tablaProductos">
+
+                        <tr th:each="producto : ${productos}"
+                            class="fila-producto"
+                            th:attr="data-estado=${producto.activo ? 'activo' : 'inactivo'},
+                                     data-id=${producto.id}">
+
+                            <td th:text="${producto.codigoReferencia}">Código</td>
+                            <td th:text="${producto.nombre}">Nombre</td>
+                            <td th:text="${producto.marca}">Marca</td>
+                            <td th:text="${producto.categoria.nombre}">Categoría</td>
+
+                            <td th:text="${#numbers.formatDecimal(producto.precioVenta, 1, 2) + ' €'}">
+                                0,00 €
+                            </td>
+
+                            <td th:text="${producto.cantidadDisponible}">0</td>
+
+                            <td>
+                                <span th:if="${producto.activo}"
+                                      class="badge bg-success text-white">
+                                    Activo
+                                </span>
+
+                                <span th:unless="${producto.activo}"
+                                      class="badge bg-secondary text-white">
+                                    Inactivo
+                                </span>
+                            </td>
+
+                            <td class="acciones-producto"
+                                th:if="${session.perfil == 'Jefe' or session.perfil == 'Encargado'}">
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary btn-editar"
+                                        th:attr="data-id=${producto.id}">
+                                    Editar
+                                </button>
+
+                                <button type="button"
+                                        th:if="${producto.activo}"
+                                        class="btn btn-sm btn-outline-danger btn-cambiar-estado"
+                                        th:attr="data-id=${producto.id},data-accion='desactivar'">
+                                    Desactivar
+                                </button>
+
+                                <button type="button"
+                                        th:unless="${producto.activo}"
+                                        class="btn btn-sm btn-outline-success btn-cambiar-estado"
+                                        th:attr="data-id=${producto.id},data-accion='reactivar'">
+                                    Reactivar
+                                </button>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(productos)}" id="sinProductos">
+                            <td th:attr="colspan=${session.perfil == 'Jefe' or session.perfil == 'Encargado' ? 8 : 7}"
+                                class="text-center text-secondary py-4">
+                                No hay productos registrados.
+                            </td>
+                        </tr>
+
+                        <tr id="sinResultados" style="display: none;">
+                            <td th:attr="colspan=${session.perfil == 'Jefe' or session.perfil == 'Encargado' ? 8 : 7}"
+                                class="text-center text-secondary py-4">
+                                No se encontraron productos con los criterios seleccionados.
+                            </td>
+                        </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer footer-transparent">
+        <div class="container-fluid text-center text-secondary">
+            Vegan Wax Studio - Sistema de gestión
+        </div>
+    </footer>
+</div>
+
+<!-- Modal para registrar y editar productos. -->
+<dialog id="modalProducto" class="modal-producto">
+    <div class="modal-contenido">
+
+        <div class="modal-cabecera">
+            <h3 id="tituloModal" class="mb-0">Nuevo producto</h3>
+
+            <button type="button"
+                    id="cerrarModal"
+                    class="btn-close"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+
+        <form id="formularioProducto">
+
+            <input type="hidden" id="productoId">
+
+            <!-- El código de referencia lo genera automáticamente el sistema. -->
+
+            <div class="mb-3">
+                <label for="nombreProducto" class="form-label">Nombre *</label>
+                <input type="text"
+                       id="nombreProducto"
+                       class="form-control"
+                       maxlength="100"
+                       required>
+            </div>
+
+            <div class="mb-3">
+                <label for="descripcionProducto" class="form-label">
+                    Descripción *
+                </label>
+                <textarea id="descripcionProducto"
+                          class="form-control"
+                          maxlength="255"
+                          rows="2"
+                          required></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="marcaProducto" class="form-label">Marca *</label>
+                <input type="text"
+                       id="marcaProducto"
+                       class="form-control"
+                       maxlength="100"
+                       required>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="precioVenta" class="form-label">
+                        Precio de venta (€) *
+                    </label>
+                    <input type="number"
+                           id="precioVenta"
+                           class="form-control"
+                           min="0"
+                           step="0.01"
+                           required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="categoriaProducto" class="form-label">
+                        Categoría *
+                    </label>
+                    <select id="categoriaProducto"
+                            class="form-select"
+                            required>
+                        <option value="">Selecciona una categoría</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="text-secondary small">
+                El código de referencia se asigna automáticamente.
+                Las existencias se gestionan mediante el control de inventario
+                y no se modifican desde este formulario.
+            </div>
+
+            <div id="errorFormulario"
+                 class="alert alert-danger mt-3"
+                 style="display: none;">
+            </div>
+
+            <div class="modal-pie">
+                <button type="button"
+                        id="cancelarModal"
+                        class="btn btn-outline-secondary">
+                    Cancelar
+                </button>
+
+                <button type="submit"
+                        id="guardarProducto"
+                        class="btn btn-primary">
+                    Guardar
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script th:src="@{/js/tabler.min.js}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Elementos de los filtros.
+    const buscarProducto = document.getElementById("buscarProducto");
+    const filtrarCategoria = document.getElementById("filtrarCategoria");
+    const filtrarEstado = document.getElementById("filtrarEstado");
+    const ordenarProductos = document.getElementById("ordenarProductos");
+    const sentidoOrden = document.getElementById("sentidoOrden");
+    const limpiarFiltros = document.getElementById("limpiarFiltros");
+
+    // Elementos de la tabla y los mensajes.
+    const tablaProductos = document.getElementById("tablaProductos");
+    const contadorProductos = document.getElementById("contadorProductos");
+
+    // IMPORTANTE: se utiliza let porque la fila se reconstruye al recargar la tabla.
+    let mensajeSinResultados = document.getElementById("sinResultados");
+
+    const mensajeResultado = document.getElementById("mensajeResultado");
+
+    // Elementos del formulario modal.
+    const modalProducto = document.getElementById("modalProducto");
+    const formularioProducto = document.getElementById("formularioProducto");
+    const tituloModal = document.getElementById("tituloModal");
+    const productoId = document.getElementById("productoId");
+    const errorFormulario = document.getElementById("errorFormulario");
+    const guardarProducto = document.getElementById("guardarProducto");
+    const categoriaProducto = document.getElementById("categoriaProducto");
+
+    // Indica si el usuario tiene permisos para gestionar productos.
+    const puedeGestionar =
+        document.getElementById("nuevoProducto") !== null;
+
+    // Almacena las filas actuales para aplicar los filtros.
+    let filasProductos = Array.from(
+        tablaProductos.querySelectorAll(".fila-producto")
+    );
+
+    // Muestra un mensaje de resultado de una operación.
+    function mostrarMensaje(texto, tipo) {
+        mensajeResultado.textContent = texto;
+        mensajeResultado.className = "alert mensaje-resultado alert-" + tipo;
+        mensajeResultado.style.display = "block";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Muestra un error dentro del formulario.
+    function mostrarErrorFormulario(texto) {
+        errorFormulario.textContent = texto;
+        errorFormulario.style.display = "block";
+    }
+
+    // Oculta el error del formulario.
+    function ocultarErrorFormulario() {
+        errorFormulario.textContent = "";
+        errorFormulario.style.display = "none";
+    }
+
+    // Interpreta las respuestas del servidor y obtiene un mensaje de error.
+    async function obtenerMensajeError(respuesta) {
+        const texto = await respuesta.text();
+
+        if (!texto) {
+            return "No se ha podido completar la operación.";
+        }
+
+        try {
+            const datos = JSON.parse(texto);
+
+            return datos.message ||
+                datos.mensaje ||
+                datos.error ||
+                texto;
+        } catch {
+            return texto;
+        }
+    }
+
+    // Realiza peticiones a la API utilizando la sesión autenticada.
+    async function consultarAPI(url, opciones = {}) {
+        const respuesta = await fetch(url, {
+            credentials: "same-origin",
+            ...opciones,
+            headers: {
+                ...(opciones.headers || {})
+            }
+        });
+
+        if (!respuesta.ok) {
+            throw new Error(await obtenerMensajeError(respuesta));
+        }
+
+        if (respuesta.status === 204) {
+            return null;
+        }
+
+        const texto = await respuesta.text();
+
+        return texto ? JSON.parse(texto) : null;
+    }
+
+    // Obtiene el texto de una celda.
+    function obtenerTextoCelda(fila, indice) {
+        return fila.cells[indice].textContent.trim();
+    }
+
+    // Convierte los importes y cantidades en números.
+    function convertirNumero(valor) {
+        const valorLimpio = valor.replace(/[^\d,.-]/g, "");
+        const numero = Number(valorLimpio.replace(",", "."));
+
+        return Number.isNaN(numero) ? 0 : numero;
+    }
+
+    // Carga las categorías activas en el selector del formulario.
+    async function cargarCategorias() {
+        const categorias = await consultarAPI("/api/categorias-productos");
+
+        if (!Array.isArray(categorias)) {
+            throw new Error("No se han podido obtener las categorías.");
+        }
+
+        categoriaProducto.innerHTML =
+            '<option value="">Selecciona una categoría</option>';
+
+        const categoriasActivas = categorias
+            .filter(categoria => categoria.activo === true)
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+        categoriasActivas.forEach(function (categoria) {
+            const opcion = document.createElement("option");
+
+            opcion.value = categoria.id;
+            opcion.textContent = categoria.nombre;
+
+            categoriaProducto.appendChild(opcion);
+        });
+
+        return categoriasActivas;
+    }
+
+    // Crea la fila que informa de que no hay resultados para los filtros.
+    function crearFilaSinResultados() {
+        const fila = document.createElement("tr");
+
+        fila.id = "sinResultados";
+        fila.style.display = "none";
+
+        const celda = document.createElement("td");
+
+        celda.colSpan = puedeGestionar ? 8 : 7;
+        celda.className = "text-center text-secondary py-4";
+        celda.textContent =
+            "No se encontraron productos con los criterios seleccionados.";
+
+        fila.appendChild(celda);
+        tablaProductos.appendChild(fila);
+
+        // Actualiza la referencia a la fila nueva.
+        mensajeSinResultados = fila;
+
+        return fila;
+    }
+
+    // Crea una fila para indicar que no existen productos registrados.
+    function crearFilaSinProductos() {
+        const fila = document.createElement("tr");
+        const celda = document.createElement("td");
+
+        celda.colSpan = puedeGestionar ? 8 : 7;
+        celda.className = "text-center text-secondary py-4";
+        celda.textContent = "No hay productos registrados.";
+
+        fila.appendChild(celda);
+
+        return fila;
+    }
+
+    // Añade una celda de texto a una fila.
+    function agregarCelda(fila, valor) {
+        const celda = document.createElement("td");
+
+        celda.textContent = valor ?? "";
+        fila.appendChild(celda);
+    }
+
+    // Carga los productos desde el backend y actualiza la tabla.
+    async function cargarProductos() {
+        const productos = await consultarAPI("/api/productos");
+
+        if (!Array.isArray(productos)) {
+            throw new Error("No se han podido obtener los productos.");
+        }
+
+        // Limpia las filas anteriores antes de reconstruir la tabla.
+        tablaProductos.innerHTML = "";
+
+        // Reinicia la referencia a la fila de resultados.
+        mensajeSinResultados = null;
+
+        productos.forEach(function (producto) {
+            const fila = document.createElement("tr");
+
+            fila.className = "fila-producto";
+            fila.dataset.estado = producto.activo ? "activo" : "inactivo";
+            fila.dataset.id = producto.id;
+
+            // Código de referencia generado por el sistema.
+            agregarCelda(fila, producto.codigoReferencia);
+
+            // Nombre.
+            agregarCelda(fila, producto.nombre);
+
+            // Marca.
+            agregarCelda(fila, producto.marca);
+
+            // Categoría.
+            agregarCelda(
+                fila,
+                producto.categoria ? producto.categoria.nombre : ""
+            );
+
+            // Precio de venta.
+            agregarCelda(
+                fila,
+                Number(producto.precioVenta).toFixed(2) + " €"
+            );
+
+            // Existencias.
+            agregarCelda(fila, producto.cantidadDisponible);
+
+            // Estado.
+            const celdaEstado = document.createElement("td");
+            const etiqueta = document.createElement("span");
+
+            etiqueta.className = producto.activo
+                ? "badge bg-success text-white"
+                : "badge bg-secondary text-white";
+
+            etiqueta.textContent = producto.activo ? "Activo" : "Inactivo";
+            celdaEstado.appendChild(etiqueta);
+            fila.appendChild(celdaEstado);
+
+            // Acciones disponibles para Jefe y Encargado.
+            if (puedeGestionar) {
+                const celdaAcciones = document.createElement("td");
+                celdaAcciones.className = "acciones-producto";
+
+                const botonEditar = document.createElement("button");
+
+                botonEditar.type = "button";
+                botonEditar.className =
+                    "btn btn-sm btn-outline-primary btn-editar";
+                botonEditar.dataset.id = producto.id;
+                botonEditar.textContent = "Editar";
+
+                celdaAcciones.appendChild(botonEditar);
+
+                const botonEstado = document.createElement("button");
+
+                botonEstado.type = "button";
+                botonEstado.dataset.id = producto.id;
+                botonEstado.dataset.accion =
+                    producto.activo ? "desactivar" : "reactivar";
+
+                botonEstado.className = producto.activo
+                    ? "btn btn-sm btn-outline-danger btn-cambiar-estado"
+                    : "btn btn-sm btn-outline-success btn-cambiar-estado";
+
+                botonEstado.textContent =
+                    producto.activo ? "Desactivar" : "Reactivar";
+
+                celdaAcciones.appendChild(botonEstado);
+                fila.appendChild(celdaAcciones);
+            }
+
+            tablaProductos.appendChild(fila);
+        });
+
+        // Actualiza la lista de filas de productos.
+        filasProductos = Array.from(
+            tablaProductos.querySelectorAll(".fila-producto")
+        );
+
+        // Crea una nueva fila de resultados y guarda su referencia.
+        crearFilaSinResultados();
+
+        // Si no existen productos, muestra el mensaje correspondiente.
+        if (filasProductos.length === 0) {
+            const filaSinProductos = crearFilaSinProductos();
+
+            tablaProductos.insertBefore(
+                filaSinProductos,
+                mensajeSinResultados
+            );
+        }
+
+        // Aplica los filtros y la ordenación.
+        actualizarProductos();
+    }
+
+    // Obtiene las categorías presentes en la tabla para el filtro.
+    function actualizarFiltroCategorias() {
+        const categoriaAnterior = filtrarCategoria.value;
+
+        filtrarCategoria.innerHTML =
+            '<option value="">Todas las categorías</option>';
+
+        const categorias = [
+            ...new Set(
+                filasProductos.map(fila => obtenerTextoCelda(fila, 3))
+            )
+        ]
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, "es"));
+
+        categorias.forEach(function (categoria) {
+            const opcion = document.createElement("option");
+
+            opcion.value = categoria;
+            opcion.textContent = categoria;
+
+            filtrarCategoria.appendChild(opcion);
+        });
+
+        if (categorias.includes(categoriaAnterior)) {
+            filtrarCategoria.value = categoriaAnterior;
+        }
+    }
+
+    // Aplica los filtros y la ordenación.
+    function actualizarProductos() {
+
+        // Comprueba que la fila de resultados siga perteneciendo a la tabla.
+        if (!mensajeSinResultados ||
+            !tablaProductos.contains(mensajeSinResultados)) {
+            mensajeSinResultados = crearFilaSinResultados();
+        }
+
+        actualizarFiltroCategorias();
+
+        const textoBusqueda = buscarProducto.value
+            .trim()
+            .toLocaleLowerCase("es");
+
+        const categoriaSeleccionada = filtrarCategoria.value;
+        const estadoSeleccionado = filtrarEstado.value;
+        const columnaOrden = Number(ordenarProductos.value);
+        const sentido = sentidoOrden.value;
+
+        const productosFiltrados = filasProductos.filter(function (fila) {
+            const nombre = obtenerTextoCelda(fila, 1)
+                .toLocaleLowerCase("es");
+
+            const categoria = obtenerTextoCelda(fila, 3);
+            const estado = fila.dataset.estado;
+
+            const coincideNombre = nombre.includes(textoBusqueda);
+
+            const coincideCategoria =
+                categoriaSeleccionada === "" ||
+                categoria === categoriaSeleccionada;
+
+            const coincideEstado =
+                estadoSeleccionado === "" ||
+                estado === estadoSeleccionado;
+
+            return coincideNombre &&
+                coincideCategoria &&
+                coincideEstado;
+        });
+
+        // Ordena los productos por la columna seleccionada.
+        productosFiltrados.sort(function (filaA, filaB) {
+            const valorA = obtenerTextoCelda(filaA, columnaOrden);
+            const valorB = obtenerTextoCelda(filaB, columnaOrden);
+
+            let comparacion;
+
+            if (columnaOrden === 4 || columnaOrden === 5) {
+                comparacion =
+                    convertirNumero(valorA) - convertirNumero(valorB);
+            } else {
+                comparacion = valorA.localeCompare(valorB, "es", {
+                    numeric: true,
+                    sensitivity: "base"
+                });
+            }
+
+            return sentido === "asc" ? comparacion : -comparacion;
+        });
+
+        // Reordena únicamente las filas de productos.
+        filasProductos.forEach(fila => fila.remove());
+
+        productosFiltrados.forEach(function (fila) {
+            tablaProductos.insertBefore(fila, mensajeSinResultados);
+        });
+
+        contadorProductos.textContent = productosFiltrados.length;
+
+        mensajeSinResultados.style.display =
+            productosFiltrados.length === 0 && filasProductos.length > 0
+                ? ""
+                : "none";
+    }
+
+    // Abre el formulario para registrar un producto.
+    async function abrirNuevoProducto() {
+        formularioProducto.reset();
+        productoId.value = "";
+        tituloModal.textContent = "Nuevo producto";
+
+        ocultarErrorFormulario();
+
+        try {
+            const categorias = await cargarCategorias();
+
+            if (categorias.length === 0) {
+                mostrarErrorFormulario(
+                    "No hay categorías activas disponibles. Registra o reactiva una categoría antes de crear un producto."
+                );
+            }
+
+            modalProducto.showModal();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Abre el formulario con los datos del producto seleccionado.
+    async function abrirEdicionProducto(id) {
+        formularioProducto.reset();
+
+        productoId.value = id;
+        tituloModal.textContent = "Editar producto";
+
+        ocultarErrorFormulario();
+
+        try {
+            const [productos, categorias] = await Promise.all([
+                consultarAPI("/api/productos"),
+                cargarCategorias()
+            ]);
+
+            const producto = productos.find(
+                elemento => String(elemento.id) === String(id)
+            );
+
+            if (!producto) {
+                throw new Error(
+                    "No se ha encontrado el producto seleccionado."
+                );
+            }
+
+            // El código de referencia se conserva en el backend.
+            document.getElementById("nombreProducto").value =
+                producto.nombre;
+
+            document.getElementById("descripcionProducto").value =
+                producto.descripcion;
+
+            document.getElementById("marcaProducto").value =
+                producto.marca;
+
+            document.getElementById("precioVenta").value =
+                producto.precioVenta;
+
+            if (
+                producto.categoria &&
+                categorias.some(
+                    categoria =>
+                        String(categoria.id) === String(producto.categoria.id)
+                )
+            ) {
+                categoriaProducto.value = producto.categoria.id;
+            } else {
+                mostrarErrorFormulario(
+                    "La categoría actual del producto está inactiva. Selecciona una categoría activa para guardar los cambios."
+                );
+            }
+
+            modalProducto.showModal();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Guarda un producto nuevo o los cambios de uno existente.
+    formularioProducto.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+
+        ocultarErrorFormulario();
+
+        guardarProducto.disabled = true;
+
+        const id = productoId.value;
+
+        // El código de referencia lo genera el backend.
+        const datosProducto = {
+            nombre: document.getElementById("nombreProducto").value.trim(),
+            descripcion: document.getElementById("descripcionProducto").value.trim(),
+            marca: document.getElementById("marcaProducto").value.trim(),
+            precioVenta: Number(
+                document.getElementById("precioVenta").value
+            ),
+            categoria: {
+                id: Number(categoriaProducto.value)
+            }
+        };
+
+        try {
+            if (!datosProducto.categoria.id) {
+                throw new Error("Debes seleccionar una categoría.");
+            }
+
+            if (id) {
+                await consultarAPI("/api/productos/" + id, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(datosProducto)
+                });
+
+                mostrarMensaje(
+                    "El producto se ha actualizado correctamente.",
+                    "success"
+                );
+
+            } else {
+                await consultarAPI("/api/productos", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(datosProducto)
+                });
+
+                mostrarMensaje(
+                    "El producto se ha registrado correctamente.",
+                    "success"
+                );
+            }
+
+            modalProducto.close();
+            formularioProducto.reset();
+
+            // Recarga la tabla con los datos actualizados.
+            await cargarProductos();
+
+        } catch (error) {
+            mostrarErrorFormulario(error.message);
+
+        } finally {
+            guardarProducto.disabled = false;
+        }
+    });
+
+    // Desactiva o reactiva un producto.
+    async function cambiarEstadoProducto(id, accion) {
+        const desactivar = accion === "desactivar";
+
+        const confirmacion = window.confirm(
+            desactivar
+                ? "¿Seguro que deseas desactivar este producto?"
+                : "¿Seguro que deseas reactivar este producto?"
+        );
+
+        if (!confirmacion) {
+            return;
+        }
+
+        try {
+            await consultarAPI(
+                "/api/productos/" + id + "/" + accion,
+                {
+                    method: "PATCH"
+                }
+            );
+
+            mostrarMensaje(
+                desactivar
+                    ? "El producto se ha desactivado correctamente."
+                    : "El producto se ha reactivado correctamente.",
+                "success"
+            );
+
+            await cargarProductos();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Delegación de eventos para los botones de la tabla.
+    tablaProductos.addEventListener("click", function (evento) {
+        const botonEditar = evento.target.closest(".btn-editar");
+        const botonEstado = evento.target.closest(".btn-cambiar-estado");
+
+        if (botonEditar) {
+            abrirEdicionProducto(botonEditar.dataset.id);
+        }
+
+        if (botonEstado) {
+            cambiarEstadoProducto(
+                botonEstado.dataset.id,
+                botonEstado.dataset.accion
+            );
+        }
+    });
+
+    // Eventos del formulario modal.
+    if (puedeGestionar) {
+        document.getElementById("nuevoProducto")
+            .addEventListener("click", abrirNuevoProducto);
+
+        document.getElementById("cerrarModal")
+            .addEventListener("click", () => modalProducto.close());
+
+        document.getElementById("cancelarModal")
+            .addEventListener("click", () => modalProducto.close());
+    }
+
+    // Eventos de búsqueda y filtrado.
+    buscarProducto.addEventListener("input", actualizarProductos);
+    filtrarCategoria.addEventListener("change", actualizarProductos);
+    filtrarEstado.addEventListener("change", actualizarProductos);
+    ordenarProductos.addEventListener("change", actualizarProductos);
+    sentidoOrden.addEventListener("change", actualizarProductos);
+
+    // Restablece todos los filtros.
+    limpiarFiltros.addEventListener("click", function () {
+        buscarProducto.value = "";
+        filtrarCategoria.value = "";
+        filtrarEstado.value = "";
+        ordenarProductos.value = "1";
+        sentidoOrden.value = "asc";
+
+        actualizarProductos();
+    });
+
+    // Inicializa los filtros con los productos recibidos desde Thymeleaf.
+    actualizarProductos();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <!-- Configuración básica del documento. -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Título de la página principal. -->
+    <title>Inicio - Vegan Wax Studio</title>
+
+    <!-- Hoja de estilos de Tabler. -->
+    <link rel="stylesheet" th:href="@{/css/tabler.min.css}">
+
+    <!-- Estilos propios para organizar el menú lateral y el contenido. -->
+    <style>
+        /* Evita que el contenido de la página se desborde horizontalmente. */
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* Organiza la cabecera y el contenido de la aplicación. */
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Mantiene la cabecera en la parte superior. */
+        .main-header {
+            min-height: 65px;
+            padding: 0 24px;
+            border-bottom: 1px solid #e6e7e9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        /* Distribuye el menú lateral y el contenido principal. */
+        .main-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* Define una anchura fija para el menú lateral. */
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            padding: 24px 16px;
+            border-right: 1px solid #e6e7e9;
+            background-color: #ffffff;
+        }
+
+        /* Organiza verticalmente las opciones del menú. */
+        .sidebar .navbar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Evita que los nombres de las opciones se corten. */
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            white-space: normal;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+
+        /* Permite que el texto ocupe el espacio disponible. */
+        .sidebar .nav-link-title {
+            display: block;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+        }
+
+        /* Diferencia visualmente la opción seleccionada. */
+        .sidebar .nav-link.active {
+            background-color: #f0f2f5;
+            font-weight: 600;
+        }
+
+        /* Define el espacio del contenido principal. */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 32px;
+        }
+
+        /* Ajustes para pantallas pequeñas. */
+        @media (max-width: 767px) {
+            .main-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                border-right: none;
+                border-bottom: 1px solid #e6e7e9;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .main-header {
+                padding: 12px 16px;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Contenedor general de la aplicación. -->
+    <div class="page">
+
+        <!-- Cabecera superior. -->
+        <header class="main-header">
+
+            <!-- Nombre de la aplicación. -->
+            <h1 class="navbar-brand mb-0">
+                Vegan Wax Studio
+            </h1>
+
+            <!-- Información del usuario y cierre de sesión. -->
+            <div class="d-flex align-items-center gap-3">
+
+                <!-- Muestra el nombre del usuario autenticado. -->
+                <span class="text-secondary">
+                    <strong th:text="${nombreUsuario}">Usuario</strong>
+                </span>
+
+                <!-- Formulario para cerrar sesión. -->
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn btn-outline-danger">
+                        Cerrar sesión
+                    </button>
+                </form>
+
+            </div>
+        </header>
+
+        <!-- Distribución del menú lateral y el contenido principal. -->
+        <div class="main-layout">
+
+            <!-- Menú lateral de navegación. -->
+            <aside class="sidebar">
+
+                <!-- Opciones disponibles según el perfil del usuario. -->
+                <nav class="navbar-nav">
+
+                    <!-- 1. Inicio: disponible para todos los perfiles. -->
+                    <a class="nav-link active" th:href="@{/inicio}">
+                        <span class="nav-link-title">Inicio</span>
+                    </a>
+
+                    <!-- 2. Datos del centro: exclusivo del Jefe. -->
+                    <a class="nav-link"
+                        th:if="${perfil == 'Jefe'}"
+                        th:href="@{/centro}">
+                        <span class="nav-link-title">Datos del centro</span>
+                    </a>
+
+                    <!-- 3. Productos para la venta: disponible para todos los perfiles. -->
+                    <a class="nav-link" th:href="@{/productos}">
+                        <span class="nav-link-title">Productos para la venta</span>
+                    </a>
+
+                    <!-- 4. Materiales: disponible para el Jefe y el Encargado. -->
+                    <a class="nav-link"
+                        th:if="${perfil == 'Jefe' or perfil == 'Encargado'}"
+                        th:href="@{/materiales}">
+                        <span class="nav-link-title">
+                            Materiales para servicios de depilación
+                        </span>
+                    </a>
+
+                    <!-- 5. Servicios de depilación: disponible para todos los perfiles. -->
+                    <a class="nav-link" th:href="@{/servicios-depilacion}">
+                        <span class="nav-link-title">Servicios de depilación</span>
+                    </a>
+
+                    <!-- 6. Ventas: disponible para todos los perfiles. -->
+                    <a class="nav-link" th:href="@{/ventas}">
+                        <span class="nav-link-title">Ventas</span>
+                    </a>
+
+                    <!-- 7. Informes y estadísticas: disponible para todos los perfiles. -->
+                    <a class="nav-link" th:href="@{/informes}">
+                        <span class="nav-link-title">Informes y estadísticas</span>
+                    </a>
+
+                    <!-- 8. Inventario: módulo pendiente de implementar. -->
+                    <a class="nav-link" th:href="@{/inventario}">
+                        <span class="nav-link-title">Inventario</span>
+                    </a>
+
+                    <!-- 9. Usuarios y permisos: exclusivo del Jefe. -->
+                    <a class="nav-link"
+                        th:if="${perfil == 'Jefe'}"
+                        th:href="@{/usuarios}">
+                        <span class="nav-link-title">Usuarios y permisos</span>
+                    </a>
+
+                </nav>
+            </aside>
+
+            <!-- Área principal de bienvenida. -->
+            <main class="main-content">
+
+                <!-- Cabecera del contenido principal. -->
+                <div class="page-header mb-4">
+                    <div>
+                        <h2 class="page-title">Inicio</h2>
+
+                        <div class="text-secondary mt-1">
+                            Sistema de gestión de Vegan Wax Studio
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recuadro blanco con el mensaje de bienvenida. -->
+                <div class="card">
+                    <div class="card-body">
+
+                        <!-- Título del mensaje de bienvenida. -->
+                        <h3 class="card-title">
+                            ¡Bienvenido/a a Vegan Wax Studio!
+                        </h3>
+
+                        <!-- Mensaje de bienvenida e indicación de navegación. -->
+                        <p class="text-secondary mb-0">
+                            Selecciona una opción del menú lateral para comenzar a trabajar.
+                        </p>
+
+                    </div>
+                </div>
+
+            </main>
+        </div>
+
+        <!-- Pie de página. -->
+        <footer class="footer footer-transparent">
+            <div class="container-fluid text-center text-secondary">
+                Vegan Wax Studio - Sistema de gestión
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- JavaScript de Tabler. -->
+    <script th:src="@{/js/tabler.min.js}"></script>
+</body>
+
+</html>

@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Datos del centro - Vegan Wax Studio</title>
+
+    <link rel="stylesheet" th:href="@{/css/tabler.min.css}">
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-header {
+            min-height: 65px;
+            padding: 0 24px;
+            border-bottom: 1px solid #e6e7e9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .main-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            padding: 24px 16px;
+            border-right: 1px solid #e6e7e9;
+            background-color: #ffffff;
+        }
+
+        .sidebar .navbar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            white-space: normal;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+
+        .sidebar .nav-link-title {
+            display: block;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #f0f2f5;
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 32px;
+        }
+
+        .form-label {
+            font-weight: 500;
+        }
+
+        .required {
+            color: #d63939;
+        }
+
+        @media (max-width: 767px) {
+            .main-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                border-right: none;
+                border-bottom: 1px solid #e6e7e9;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .main-header {
+                padding: 12px 16px;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="page">
+
+    <!-- Cabecera superior. -->
+    <header class="main-header">
+
+        <h1 class="navbar-brand mb-0">
+            Vegan Wax Studio
+        </h1>
+
+        <div class="d-flex align-items-center gap-3">
+
+            <span class="text-secondary">
+                <strong th:text="${nombreUsuario}">Usuario</strong>
+            </span>
+
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-danger">
+                    Cerrar sesión
+                </button>
+            </form>
+
+        </div>
+    </header>
+
+    <div class="main-layout">
+
+        <!-- Menú lateral. -->
+        <aside class="sidebar">
+
+            <nav class="navbar-nav">
+
+                <a class="nav-link" th:href="@{/inicio}">
+                    <span class="nav-link-title">Inicio</span>
+                </a>
+
+                <a class="nav-link active" th:href="@{/centro}">
+                    <span class="nav-link-title">Datos del centro</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/productos}">
+                    <span class="nav-link-title">Productos para la venta</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${perfil == 'Jefe' or perfil == 'Encargado'}"
+                    th:href="@{/materiales}">
+                    <span class="nav-link-title">
+                        Materiales para servicios de depilación
+                    </span>
+                </a>
+
+                <a class="nav-link" th:href="@{/servicios-depilacion}">
+                    <span class="nav-link-title">Servicios de depilación</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/ventas}">
+                    <span class="nav-link-title">Ventas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/informes}">
+                    <span class="nav-link-title">Informes y estadísticas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/inventario}">
+                    <span class="nav-link-title">Inventario</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${perfil == 'Jefe'}"
+                    th:href="@{/usuarios}">
+                    <span class="nav-link-title">Usuarios y permisos</span>
+                </a>
+
+            </nav>
+
+        </aside>
+
+        <!-- Contenido principal. -->
+        <main class="main-content">
+
+            <div class="page-header mb-4">
+                <div>
+                    <h2 class="page-title">Datos del centro</h2>
+
+                    <div class="text-secondary mt-1">
+                        Consulta y gestión de los datos generales de Vegan Wax Studio.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mensajes de respuesta. -->
+            <div id="mensaje" class="alert d-none" role="alert"></div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <h3 class="card-title mb-0" id="tituloFormulario">
+                        Datos generales del centro
+                    </h3>
+                </div>
+
+                <div class="card-body">
+
+                    <form id="formularioCentro" novalidate>
+
+                        <div class="row">
+
+                            <!-- Nombre. -->
+                            <div class="col-md-6 mb-3">
+                                <label for="nombre" class="form-label">
+                                    Nombre del centro
+                                    <span class="required">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="nombre"
+                                    name="nombre"
+                                    maxlength="100"
+                                    required
+                                    disabled>
+
+                                <div class="invalid-feedback">
+                                    Introduce el nombre del centro.
+                                </div>
+                            </div>
+
+                            <!-- Teléfono. -->
+                            <div class="col-md-6 mb-3">
+                                <label for="telefono" class="form-label">
+                                    Teléfono
+                                    <span class="required">*</span>
+                                </label>
+
+                                <input
+                                    type="tel"
+                                    class="form-control"
+                                    id="telefono"
+                                    name="telefono"
+                                    maxlength="20"
+                                    pattern="^\+?[0-9][0-9\s()-]{6,19}$"
+                                    required
+                                    disabled>
+
+                                <div class="invalid-feedback">
+                                    Introduce un teléfono válido.
+                                </div>
+                            </div>
+
+                            <!-- Dirección. -->
+                            <div class="col-12 mb-3">
+                                <label for="direccion" class="form-label">
+                                    Dirección
+                                    <span class="required">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="direccion"
+                                    name="direccion"
+                                    maxlength="255"
+                                    required
+                                    disabled>
+
+                                <div class="invalid-feedback">
+                                    Introduce la dirección del centro.
+                                </div>
+                            </div>
+
+                            <!-- Correo electrónico. -->
+                            <div class="col-md-6 mb-3">
+                                <label for="correoElectronico" class="form-label">
+                                    Correo electrónico
+                                    <span class="required">*</span>
+                                </label>
+
+                                <input
+                                    type="email"
+                                    class="form-control"
+                                    id="correoElectronico"
+                                    name="correoElectronico"
+                                    maxlength="100"
+                                    required
+                                    disabled>
+
+                                <div class="invalid-feedback">
+                                    Introduce un correo electrónico válido.
+                                </div>
+                            </div>
+
+                            <!-- Datos fiscales. -->
+                            <div class="col-md-6 mb-3">
+                                <label for="datosFiscales" class="form-label">
+                                    Datos fiscales
+                                    <span class="required">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="datosFiscales"
+                                    name="datosFiscales"
+                                    maxlength="255"
+                                    required
+                                    disabled>
+
+                                <div class="invalid-feedback">
+                                    Introduce los datos fiscales.
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="text-secondary small mb-3" id="textoObligatorios">
+                            Los campos marcados con
+                            <span class="required">*</span>
+                            son obligatorios.
+                        </div>
+
+                        <!-- Botones del formulario. -->
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <button
+                                type="button"
+                                id="btnLimpiar"
+                                class="btn btn-outline-secondary d-none">
+                                Limpiar
+                            </button>
+
+                            <button
+                                type="button"
+                                id="btnEditar"
+                                class="btn btn-primary d-none">
+                                Editar
+                            </button>
+
+                            <button
+                                type="button"
+                                id="btnCancelar"
+                                class="btn btn-outline-secondary d-none">
+                                Cancelar
+                            </button>
+
+                            <button
+                                type="submit"
+                                id="btnGuardar"
+                                class="btn btn-primary"
+                                disabled>
+                                Registrar datos del centro
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <footer class="footer footer-transparent">
+        <div class="container-fluid text-center text-secondary">
+            Vegan Wax Studio - Sistema de gestión
+        </div>
+    </footer>
+
+</div>
+
+<script th:src="@{/js/tabler.min.js}"></script>
+
+<script>
+    // Referencias a los elementos del formulario.
+    const formulario = document.getElementById("formularioCentro");
+    const mensaje = document.getElementById("mensaje");
+    const tituloFormulario = document.getElementById("tituloFormulario");
+    const btnGuardar = document.getElementById("btnGuardar");
+    const btnLimpiar = document.getElementById("btnLimpiar");
+    const btnEditar = document.getElementById("btnEditar");
+    const btnCancelar = document.getElementById("btnCancelar");
+    const textoObligatorios = document.getElementById("textoObligatorios");
+
+    // Identifica los campos que forman parte de los datos del centro.
+    const campos = [
+        document.getElementById("nombre"),
+        document.getElementById("direccion"),
+        document.getElementById("telefono"),
+        document.getElementById("correoElectronico"),
+        document.getElementById("datosFiscales")
+    ];
+
+    // Indica si el centro ya está registrado.
+    let centroRegistrado = false;
+
+    // Identificador del centro recuperado del servidor.
+    let centroId = null;
+
+    // Guarda una copia de los datos originales para poder cancelar la edición.
+    let datosOriginales = null;
+
+    // Muestra un mensaje al usuario.
+    function mostrarMensaje(texto, tipo) {
+        mensaje.textContent = texto;
+        mensaje.className = "alert alert-" + tipo;
+        mensaje.classList.remove("d-none");
+    }
+
+    // Oculta el mensaje actual.
+    function ocultarMensaje() {
+        mensaje.textContent = "";
+        mensaje.className = "alert d-none";
+    }
+
+    // Obtiene los valores actuales de los campos.
+    function obtenerDatosFormulario() {
+        return {
+            nombre: document.getElementById("nombre").value,
+            direccion: document.getElementById("direccion").value,
+            telefono: document.getElementById("telefono").value,
+            correoElectronico: document.getElementById("correoElectronico").value,
+            datosFiscales: document.getElementById("datosFiscales").value
+        };
+    }
+
+    // Rellena los campos con los datos recibidos.
+    function rellenarFormulario(centro) {
+        document.getElementById("nombre").value = centro.nombre ?? "";
+        document.getElementById("direccion").value = centro.direccion ?? "";
+        document.getElementById("telefono").value = centro.telefono ?? "";
+        document.getElementById("correoElectronico").value =
+            centro.correoElectronico ?? "";
+        document.getElementById("datosFiscales").value =
+            centro.datosFiscales ?? "";
+    }
+
+    // Activa o desactiva los campos del formulario.
+    function establecerCamposSoloLectura(soloLectura) {
+        campos.forEach(function (campo) {
+            campo.disabled = soloLectura;
+        });
+    }
+
+    // Configura la pantalla para consultar los datos registrados.
+    function mostrarModoConsulta() {
+        establecerCamposSoloLectura(true);
+
+        tituloFormulario.textContent = "Datos generales del centro";
+
+        btnEditar.classList.remove("d-none");
+        btnCancelar.classList.add("d-none");
+        btnGuardar.classList.add("d-none");
+        btnLimpiar.classList.add("d-none");
+
+        textoObligatorios.classList.add("d-none");
+
+        formulario.classList.remove("was-validated");
+    }
+
+    // Configura la pantalla para editar los datos existentes.
+    function mostrarModoEdicion() {
+        establecerCamposSoloLectura(false);
+
+        tituloFormulario.textContent = "Modificar datos del centro";
+
+        btnEditar.classList.add("d-none");
+        btnCancelar.classList.remove("d-none");
+        btnGuardar.classList.remove("d-none");
+        btnLimpiar.classList.add("d-none");
+
+        btnGuardar.textContent = "Guardar cambios";
+        btnGuardar.disabled = false;
+
+        textoObligatorios.classList.remove("d-none");
+    }
+
+    // Configura la pantalla para registrar los datos por primera vez.
+    function mostrarModoRegistro() {
+        establecerCamposSoloLectura(false);
+
+        tituloFormulario.textContent = "Registrar datos del centro";
+
+        btnEditar.classList.add("d-none");
+        btnCancelar.classList.add("d-none");
+        btnGuardar.classList.remove("d-none");
+        btnLimpiar.classList.remove("d-none");
+
+        btnGuardar.textContent = "Registrar datos del centro";
+        btnGuardar.disabled = false;
+
+        textoObligatorios.classList.remove("d-none");
+    }
+
+    // Recupera los datos actuales del centro.
+    async function cargarCentro() {
+
+        try {
+            const respuesta = await fetch("/api/centro", {
+                method: "GET"
+            });
+
+            // Si no existen datos registrados, prepara el formulario de alta.
+            if (respuesta.status === 404) {
+                centroRegistrado = false;
+                centroId = null;
+                datosOriginales = null;
+
+                formulario.reset();
+                mostrarModoRegistro();
+
+                return;
+            }
+
+            if (!respuesta.ok) {
+                throw new Error("No se pudieron consultar los datos del centro.");
+            }
+
+            const centro = await respuesta.json();
+
+            // Guarda el identificador y el estado del registro.
+            centroId = centro.id;
+            centroRegistrado = true;
+
+            // Rellena el formulario con los datos recuperados.
+            rellenarFormulario(centro);
+
+            // Conserva una copia de los datos originales.
+            datosOriginales = obtenerDatosFormulario();
+
+            // Muestra los datos en modo consulta.
+            mostrarModoConsulta();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Habilita la edición al pulsar el botón correspondiente.
+    btnEditar.addEventListener("click", function () {
+        ocultarMensaje();
+
+        // Guarda el estado actual antes de permitir modificaciones.
+        datosOriginales = obtenerDatosFormulario();
+
+        mostrarModoEdicion();
+    });
+
+    // Cancela la edición y recupera los datos originales.
+    btnCancelar.addEventListener("click", function () {
+
+        if (datosOriginales !== null) {
+            rellenarFormulario(datosOriginales);
+        }
+
+        formulario.classList.remove("was-validated");
+
+        ocultarMensaje();
+
+        // Vuelve al modo de consulta sin enviar cambios al servidor.
+        mostrarModoConsulta();
+    });
+
+    // Envía el formulario para registrar o modificar los datos.
+    formulario.addEventListener("submit", async function (evento) {
+
+        evento.preventDefault();
+        ocultarMensaje();
+
+        // Comprueba las restricciones de los campos del formulario.
+        if (!formulario.checkValidity()) {
+            formulario.classList.add("was-validated");
+            return;
+        }
+
+        // Construye el objeto con los datos del centro.
+        const datosCentro = {
+            nombre: document.getElementById("nombre").value.trim(),
+            direccion: document.getElementById("direccion").value.trim(),
+            telefono: document.getElementById("telefono").value.trim(),
+            correoElectronico:
+                document.getElementById("correoElectronico").value.trim(),
+            datosFiscales:
+                document.getElementById("datosFiscales").value.trim()
+        };
+
+        // Conserva el identificador del centro al modificarlo.
+        if (centroId !== null) {
+            datosCentro.id = centroId;
+        }
+
+        // Selecciona la operación según exista ya un registro.
+        const metodo = centroRegistrado ? "PUT" : "POST";
+
+        btnGuardar.disabled = true;
+
+        try {
+            const respuesta = await fetch("/api/centro", {
+                method: metodo,
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(datosCentro)
+            });
+
+            const resultado = await respuesta.json().catch(() => null);
+
+            if (!respuesta.ok) {
+
+                let textoError = "No se pudieron guardar los datos del centro.";
+
+                if (respuesta.status === 409) {
+                    textoError = resultado?.message ||
+                        resultado?.detail ||
+                        "Los datos del centro ya están registrados.";
+                } else if (respuesta.status === 404) {
+                    textoError = resultado?.message ||
+                        resultado?.detail ||
+                        "No existen datos del centro para modificar.";
+                } else if (respuesta.status === 400) {
+                    textoError = resultado?.message ||
+                        resultado?.detail ||
+                        "Comprueba los datos introducidos.";
+                }
+
+                throw new Error(textoError);
+            }
+
+            // Actualiza el identificador y el estado del registro.
+            centroId = resultado?.id ?? centroId;
+            centroRegistrado = true;
+
+            // Guarda los datos actualizados como nuevos datos originales.
+            datosOriginales = {
+                nombre: datosCentro.nombre,
+                direccion: datosCentro.direccion,
+                telefono: datosCentro.telefono,
+                correoElectronico: datosCentro.correoElectronico,
+                datosFiscales: datosCentro.datosFiscales
+            };
+
+            // Actualiza los campos con los datos guardados.
+            rellenarFormulario(datosOriginales);
+
+            // Vuelve al modo de consulta.
+            mostrarModoConsulta();
+
+            mostrarMensaje(
+                metodo === "POST"
+                    ? "Los datos del centro se han registrado correctamente."
+                    : "Los datos del centro se han actualizado correctamente.",
+                "success"
+            );
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+
+        } finally {
+            btnGuardar.disabled = false;
+        }
+    });
+
+    // Limpia los campos del formulario de registro.
+    btnLimpiar.addEventListener("click", function () {
+        formulario.reset();
+        formulario.classList.remove("was-validated");
+        ocultarMensaje();
+    });
+
+    // Carga los datos al entrar en la pantalla.
+    cargarCentro();
+</script>
+
+</body>
+</html>

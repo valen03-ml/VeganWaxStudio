@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <!-- Define la codificación de caracteres. -->
+    <meta charset="UTF-8">
+
+    <!-- Adapta la pantalla a dispositivos móviles. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Título de la página. -->
+    <title>Iniciar sesión - Vegan Wax Studio</title>
+
+    <!-- Incorpora los estilos de Tabler. -->
+    <link rel="stylesheet" th:href="@{/css/tabler.min.css}">
+</head>
+
+<body class="d-flex flex-column">
+
+    <!-- Contenedor principal de la pantalla de acceso. -->
+    <div class="page page-center">
+
+        <div class="container container-tight py-4">
+
+            <!-- Presentación del nombre de la aplicación. -->
+            <div class="text-center mb-4">
+                <h1>Vegan Wax Studio</h1>
+                <p class="text-secondary">
+                    Sistema interno de gestión del centro.
+                </p>
+            </div>
+
+            <!-- Tarjeta que contiene el formulario de inicio de sesión. -->
+            <div class="card card-md">
+
+                <div class="card-body">
+
+                    <!-- Título del formulario. -->
+                    <h2 class="h2 text-center mb-4">
+                        Iniciar sesión
+                    </h2>
+
+                    <!-- Muestra un mensaje de confirmación después de cerrar sesión. -->
+                    <div class="alert alert-success"
+                        th:if="${param.logout}"
+                        role="alert">
+                        Has cerrado sesión correctamente. ¡Hasta pronto!
+                    </div>
+
+                    <!-- Muestra un mensaje si las credenciales son incorrectas. -->
+                    <div class="alert alert-danger"
+                        th:if="${error != null}"
+                        th:text="${error}">
+                    </div>
+
+                    <!-- Formulario que envía las credenciales al controlador web. -->
+                    <form th:action="@{/login}" method="post">
+
+                        <!-- Campo para introducir el nombre de usuario. -->
+                        <div class="mb-3">
+                            <label class="form-label" for="nombreUsuario">
+                                Nombre de usuario
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nombreUsuario"
+                                name="nombreUsuario"
+                                class="form-control"
+                                placeholder="Introduce tu usuario"
+                                required
+                                autofocus>
+                        </div>
+
+                        <!-- Campo para introducir la contraseña. -->
+                        <div class="mb-3">
+                            <label class="form-label" for="password">
+                                Contraseña
+                            </label>
+
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                class="form-control"
+                                placeholder="Introduce tu contraseña"
+                                required>
+                        </div>
+
+                        <!-- Botón para enviar las credenciales. -->
+                        <div class="form-footer">
+                            <button type="submit" class="btn btn-primary w-100">
+                                Entrar
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            <!-- Información del sistema. -->
+            <div class="text-center text-secondary mt-3">
+                Vegan Wax Studio - Gestión interna
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Incorpora el JavaScript de Tabler. -->
+    <script th:src="@{/js/tabler.min.js}"></script>
+
+</body>
+</html>
