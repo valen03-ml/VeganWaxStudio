@@ -136,7 +136,7 @@ class VentaServiceTest {
         when(productoRepository.findById(1L))
                 .thenReturn(Optional.of(producto));
 
-        when(ventaRepository.save(any(Venta.class)))
+        when(ventaRepository.saveAndFlush(any(Venta.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
         DetalleVenta resultado = ventaService.agregarProducto(
@@ -150,7 +150,7 @@ class VentaServiceTest {
         assertEquals(new BigDecimal("25.00"), resultado.getSubtotal());
         assertEquals(new BigDecimal("25.00"), venta.getImporteTotal());
 
-        verify(ventaRepository).save(venta);
+        verify(ventaRepository).saveAndFlush(venta);
     }
 
     // Comprueba que se añade correctamente un servicio a una venta.
@@ -162,7 +162,7 @@ class VentaServiceTest {
         when(servicioDepilacionRepository.findById(1L))
                 .thenReturn(Optional.of(servicio));
 
-        when(ventaRepository.save(any(Venta.class)))
+        when(ventaRepository.saveAndFlush(any(Venta.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
         DetalleVenta resultado = ventaService.agregarServicio(
@@ -176,7 +176,7 @@ class VentaServiceTest {
         assertEquals(new BigDecimal("50.00"), resultado.getSubtotal());
         assertEquals(new BigDecimal("50.00"), venta.getImporteTotal());
 
-        verify(ventaRepository).save(venta);
+        verify(ventaRepository).saveAndFlush(venta);
     }
 
     // Comprueba que se pueden combinar productos y servicios en una venta.
@@ -191,7 +191,7 @@ class VentaServiceTest {
         when(servicioDepilacionRepository.findById(1L))
                 .thenReturn(Optional.of(servicio));
 
-        when(ventaRepository.save(any(Venta.class)))
+        when(ventaRepository.saveAndFlush(any(Venta.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
         ventaService.agregarProducto(1L, 1L, 2, 1L, "Encargado");
@@ -202,7 +202,7 @@ class VentaServiceTest {
         // 2 productos de 12,50 € y 1 servicio de 25,00 €.
         assertEquals(new BigDecimal("50.00"), venta.getImporteTotal());
 
-        verify(ventaRepository, times(2)).save(venta);
+        verify(ventaRepository, times(2)).saveAndFlush(venta);
     }
 
     // Comprueba que se rechaza una cantidad nula o no positiva.
@@ -237,7 +237,7 @@ class VentaServiceTest {
                 () -> ventaService.agregarProducto(
                         1L, 99L, 1, 1L, "Jefe"));
 
-        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(ventaRepository, never()).saveAndFlush(any(Venta.class));
     }
 
     // Comprueba que no se añade un producto inactivo.
@@ -254,7 +254,7 @@ class VentaServiceTest {
                 () -> ventaService.agregarProducto(
                         1L, 1L, 1, 1L, "Jefe"));
 
-        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(ventaRepository, never()).saveAndFlush(any(Venta.class));
     }
 
     // Comprueba que no se añade un servicio inactivo.
@@ -271,7 +271,7 @@ class VentaServiceTest {
                 () -> ventaService.agregarServicio(
                         1L, 1L, 1, 1L, "Jefe"));
 
-        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(ventaRepository, never()).saveAndFlush(any(Venta.class));
     }
 
     // Comprueba que se modifica la cantidad de un detalle.
@@ -336,7 +336,7 @@ class VentaServiceTest {
                         1L, 1L, 1, 2L, "Recepcionista"));
 
         verifyNoInteractions(productoRepository);
-        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(ventaRepository, never()).saveAndFlush(any(Venta.class));
     }
 
     // Comprueba que un Encargado puede modificar ventas de otros usuarios.
@@ -348,7 +348,7 @@ class VentaServiceTest {
         when(productoRepository.findById(1L))
                 .thenReturn(Optional.of(producto));
 
-        when(ventaRepository.save(any(Venta.class)))
+        when(ventaRepository.saveAndFlush(any(Venta.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
 
         DetalleVenta resultado = ventaService.agregarProducto(
@@ -357,7 +357,7 @@ class VentaServiceTest {
         assertNotNull(resultado);
         assertEquals(new BigDecimal("12.50"), venta.getImporteTotal());
 
-        verify(ventaRepository).save(venta);
+        verify(ventaRepository).saveAndFlush(venta);
     }
 
     // Comprueba que no se modifica una venta completada.
@@ -374,7 +374,7 @@ class VentaServiceTest {
                         1L, 1L, 1, 1L, "Jefe"));
 
         verifyNoInteractions(productoRepository);
-        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(ventaRepository, never()).saveAndFlush(any(Venta.class));
     }
 
     // Comprueba que un perfil sin permisos no puede modificar una venta.
@@ -388,7 +388,7 @@ class VentaServiceTest {
                         1L, 1L, 1, 1L, "Perfil desconocido"));
 
         verifyNoInteractions(productoRepository);
-        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(ventaRepository, never()).saveAndFlush(any(Venta.class));
     }
 
     // Prepara una venta editable y configura su consulta en el repositorio.

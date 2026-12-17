@@ -1,8 +1,9 @@
-
 package com.veganwaxstudio.repository;
 
 import com.veganwaxstudio.entity.Producto;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
 import java.util.Optional;
 
 // Repositorio encargado de realizar las operaciones de acceso a datos de los productos.
@@ -19,4 +20,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     // Comprueba si una categoría tiene productos activos asociados.
     boolean existsByCategoriaIdAndActivoTrue(Long categoriaId);
+
+    // Consulta todos los productos activos.
+    List<Producto> findByActivoTrue();
 }

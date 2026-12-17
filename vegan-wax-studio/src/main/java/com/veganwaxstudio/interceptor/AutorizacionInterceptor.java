@@ -74,10 +74,11 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
                 return true;
             }
 
-            // Puede consultar, registrar ventas y eliminar borradores.
+            // Puede consultar, registrar, modificar y eliminar ventas.
             if (ruta.startsWith("/api/ventas")) {
                 return metodo.equals("GET")
                         || metodo.equals("POST")
+                        || metodo.equals("PUT")
                         || metodo.equals("DELETE");
             }
 
@@ -96,11 +97,12 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
                 return metodo.equals("GET");
             }
 
-            // Puede consultar, registrar ventas y solicitar la eliminación de borradores.
+            // Puede consultar, registrar, modificar y solicitar la eliminación de ventas.
             // La comprobación de propiedad se realiza en VentaService.
             if (ruta.startsWith("/api/ventas")) {
                 return metodo.equals("GET")
                         || metodo.equals("POST")
+                        || metodo.equals("PUT")
                         || metodo.equals("DELETE");
             }
         }

@@ -131,7 +131,8 @@ public class VentaService {
         // Recalcula el importe total de la venta.
         recalcularImporteTotal(venta);
 
-        ventaRepository.save(venta);
+        // Guarda la venta y sincroniza los detalles con la base de datos.
+        ventaRepository.saveAndFlush(venta);
 
         return detalle;
     }
@@ -175,7 +176,8 @@ public class VentaService {
         // Recalcula el importe total de la venta.
         recalcularImporteTotal(venta);
 
-        ventaRepository.save(venta);
+        // Guarda la venta y sincroniza los detalles con la base de datos.
+        ventaRepository.saveAndFlush(venta);
 
         return detalle;
     }
