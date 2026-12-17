@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gestión de ventas - Vegan Wax Studio</title>
+
+    <link rel="stylesheet" th:href="@{/css/tabler.min.css}">
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-header {
+            min-height: 65px;
+            padding: 0 24px;
+            border-bottom: 1px solid #e6e7e9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .main-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            padding: 24px 16px;
+            border-right: 1px solid #e6e7e9;
+            background-color: #ffffff;
+        }
+
+        .sidebar .navbar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            white-space: normal;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+
+        .sidebar .nav-link-title {
+            display: block;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #f0f2f5;
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 32px;
+        }
+
+        .acciones-venta {
+            white-space: nowrap;
+            min-width: 190px;
+        }
+
+        .acciones-venta .btn {
+            margin: 2px;
+        }
+
+        .modal-venta {
+            width: min(600px, calc(100% - 32px));
+            max-width: 600px;
+            border: none;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-venta::backdrop {
+            background: rgba(24, 36, 51, 0.55);
+        }
+
+        .modal-contenido {
+            padding: 24px;
+        }
+
+        .modal-cabecera {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-pie {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .mensaje-resultado {
+            display: none;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 767px) {
+            .main-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                border-right: none;
+                border-bottom: 1px solid #e6e7e9;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .main-header {
+                padding: 12px 16px;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <!-- Cabecera superior. -->
+    <header class="main-header">
+        <h1 class="navbar-brand mb-0">Vegan Wax Studio</h1>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-secondary">
+                <strong th:text="${session.nombreUsuario}">Usuario</strong>
+            </span>
+
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-danger">
+                    Cerrar sesión
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="main-layout">
+
+        <!-- Menú lateral. -->
+        <aside class="sidebar">
+            <nav class="navbar-nav">
+
+                <a class="nav-link" th:href="@{/inicio}">
+                    <span class="nav-link-title">Inicio</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${session.perfil == 'Jefe'}"
+                    th:href="@{/centro}">
+                    <span class="nav-link-title">Datos del centro</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/productos}">
+                    <span class="nav-link-title">Productos para la venta</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${session.perfil == 'Jefe' or session.perfil == 'Encargado'}"
+                    th:href="@{/materiales}">
+                    <span class="nav-link-title">
+                        Materiales para servicios de depilación
+                    </span>
+                </a>
+
+                <a class="nav-link" th:href="@{/servicios-depilacion}">
+                    <span class="nav-link-title">Servicios de depilación</span>
+                </a>
+
+                <a class="nav-link active" th:href="@{/ventas}">
+                    <span class="nav-link-title">Ventas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/informes}">
+                    <span class="nav-link-title">Informes y estadísticas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/inventario}">
+                    <span class="nav-link-title">Inventario</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${session.perfil == 'Jefe'}"
+                    th:href="@{/usuarios}">
+                    <span class="nav-link-title">Usuarios y permisos</span>
+                </a>
+
+            </nav>
+        </aside>
+
+        <!-- Contenido principal. -->
+        <main class="main-content">
+
+            <div class="page-header mb-4">
+                <div>
+                    <h2 class="page-title">Gestión de ventas</h2>
+                    <div class="text-secondary mt-1">
+                        Consulta y registra las ventas del centro.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+
+                <!-- Cabecera de la tarjeta. -->
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h3 class="card-title mb-0">Historial de ventas</h3>
+
+                    <button type="button"
+                            id="nuevaVenta"
+                            class="btn btn-primary">
+                        Nueva venta
+                    </button>
+                </div>
+
+                <!-- Mensajes de resultado. -->
+                <div class="px-3 pt-3">
+                    <div id="mensajeResultado"
+                        class="alert mensaje-resultado"
+                        role="alert">
+                    </div>
+                </div>
+
+                <!-- Tabla del historial de ventas. -->
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+
+                        <thead>
+                            <tr>
+                                <th>Identificador</th>
+                                <th>Fecha</th>
+                                <th>Usuario</th>
+                                <th>Importe total</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaVentas">
+
+                            <tr th:each="venta : ${ventas}">
+
+                                <td th:text="${venta.id}">1</td>
+
+                                <td th:text="${#temporals.format(venta.fechaVenta, 'dd/MM/yyyy HH:mm')}">
+                                    Fecha
+                                </td>
+
+                                <td th:text="${venta.usuario.id + ' - ' + venta.usuario.nombreCompleto}">
+                                    Usuario
+                                </td>
+
+                                <td th:text="${#numbers.formatDecimal(venta.importeTotal, 1, 2) + ' €'}">
+                                    0,00 €
+                                </td>
+
+                                <td>
+                                    <span th:if="${venta.estado.name() == 'BORRADOR'}"
+                                            class="badge bg-warning text-dark">
+                                        BORRADOR
+                                    </span>
+
+                                    <span th:if="${venta.estado.name() == 'COMPLETADA'}"
+                                            class="badge bg-success text-white">
+                                        COMPLETADA
+                                    </span>
+                                </td>
+
+                                <!-- Acciones disponibles. -->
+                                <td class="acciones-venta">
+
+                                    <!-- Consultar está disponible para todos. -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary btn-consultar"
+                                            th:attr="data-id=${venta.id},
+                                                    data-fecha=${#temporals.format(venta.fechaVenta, 'dd/MM/yyyy HH:mm')},
+                                                    data-usuario=${venta.usuario.id + ' - ' + venta.usuario.nombreCompleto},
+                                                    data-importe=${#numbers.formatDecimal(venta.importeTotal, 1, 2) + ' €'},
+                                                    data-estado=${venta.estado}">
+                                        Consultar
+                                    </button>
+
+                                    <!-- Editar estará disponible en VWS-19. -->
+                                    <button type="button"
+                                            th:if="${venta.estado.name() == 'BORRADOR'}"
+                                            class="btn btn-sm btn-outline-warning"
+                                            disabled
+                                            title="La edición estará disponible al implementar VWS-19.">
+                                        Editar
+                                    </button>
+
+                                    <!-- Eliminar según el perfil y la propiedad de la venta. -->
+                                    <button type="button"
+                                            th:if="${venta.estado.name() == 'BORRADOR' and (session.perfil == 'Jefe' or session.perfil == 'Encargado' or (session.perfil == 'Recepcionista' and session.usuarioId == venta.usuario.id))}"
+                                            class="btn btn-sm btn-outline-danger btn-eliminar"
+                                            th:attr="data-id=${venta.id}">
+                                        Eliminar
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                            <tr th:if="${#lists.isEmpty(ventas)}">
+                                <td colspan="6"
+                                    class="text-center text-secondary py-4">
+                                    No hay ventas registradas.
+                                </td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer footer-transparent">
+        <div class="container-fluid text-center text-secondary">
+            Vegan Wax Studio - Sistema de gestión
+        </div>
+    </footer>
+
+</div>
+
+<!-- Modal para consultar una venta. -->
+<dialog id="modalVenta" class="modal-venta">
+
+    <div class="modal-contenido">
+
+        <div class="modal-cabecera">
+            <h3 class="mb-0">Datos de la venta</h3>
+
+            <button type="button"
+                    id="cerrarModal"
+                    class="btn-close"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+
+        <div id="datosVenta"></div>
+
+        <div class="alert alert-info mt-3 mb-3">
+            El ticket estará disponible cuando se incorporen los detalles
+            de productos y servicios de la venta.
+        </div>
+
+        <div class="modal-pie">
+
+            <button type="button"
+                    class="btn btn-primary"
+                    disabled>
+                Imprimir ticket
+            </button>
+
+            <button type="button"
+                    id="cancelarModal"
+                    class="btn btn-outline-secondary">
+                Cerrar
+            </button>
+
+        </div>
+    </div>
+</dialog>
+
+<script th:src="@{/js/tabler.min.js}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const mensajeResultado = document.getElementById("mensajeResultado");
+    const modalVenta = document.getElementById("modalVenta");
+    const datosVenta = document.getElementById("datosVenta");
+
+    // Muestra un mensaje de resultado.
+    function mostrarMensaje(texto, tipo) {
+        mensajeResultado.textContent = texto;
+        mensajeResultado.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensajeResultado.style.display = "block";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Oculta los mensajes.
+    function ocultarMensaje() {
+        mensajeResultado.textContent = "";
+        mensajeResultado.style.display = "none";
+    }
+
+    // Obtiene el mensaje devuelto por el servidor.
+    async function obtenerMensajeError(respuesta) {
+        const texto = await respuesta.text();
+
+        if (!texto) {
+            return "No se ha podido completar la operación.";
+        }
+
+        try {
+            const datos = JSON.parse(texto);
+            return datos.message || datos.mensaje || datos.error || texto;
+        } catch {
+            return texto;
+        }
+    }
+
+    // Consulta la API utilizando la sesión autenticada.
+    async function consultarAPI(url, opciones = {}) {
+        const respuesta = await fetch(url, {
+            credentials: "same-origin",
+            ...opciones
+        });
+
+        if (!respuesta.ok) {
+            throw new Error(await obtenerMensajeError(respuesta));
+        }
+
+        if (respuesta.status === 204) {
+            return null;
+        }
+
+        const texto = await respuesta.text();
+        return texto ? JSON.parse(texto) : null;
+    }
+
+    // Registra una nueva venta en estado BORRADOR.
+    async function registrarVenta() {
+        ocultarMensaje();
+
+        try {
+            const venta = await consultarAPI("/api/ventas", {
+                method: "POST"
+            });
+
+            mostrarMensaje(
+                "Venta número " + venta.id + " registrada correctamente.",
+                "success"
+            );
+
+            // Recarga la tabla con la nueva venta.
+            window.location.reload();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Muestra los datos de una venta en el modal.
+    function consultarVenta(boton) {
+        const campos = [
+            ["Identificador", boton.dataset.id],
+            ["Fecha", boton.dataset.fecha],
+            ["Usuario", boton.dataset.usuario],
+            ["Importe total", boton.dataset.importe],
+            ["Estado", boton.dataset.estado]
+        ];
+
+        datosVenta.innerHTML = "";
+
+        campos.forEach(([nombre, valor]) => {
+            const parrafo = document.createElement("p");
+            const etiqueta = document.createElement("strong");
+
+            etiqueta.textContent = nombre + ": ";
+
+            parrafo.appendChild(etiqueta);
+            parrafo.appendChild(
+                document.createTextNode(valor || "")
+            );
+
+            datosVenta.appendChild(parrafo);
+        });
+
+        modalVenta.showModal();
+    }
+
+    // Elimina una venta en estado BORRADOR.
+    async function eliminarVenta(id) {
+        if (!confirm("¿Deseas eliminar esta venta?")) {
+            return;
+        }
+
+        ocultarMensaje();
+
+        try {
+            await consultarAPI("/api/ventas/" + id, {
+                method: "DELETE"
+            });
+
+            mostrarMensaje(
+                "La venta se ha eliminado correctamente.",
+                "success"
+            );
+
+            window.location.reload();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Gestiona los botones de las filas de la tabla.
+    document.getElementById("tablaVentas")
+        .addEventListener("click", function (evento) {
+
+            const botonConsultar =
+                evento.target.closest(".btn-consultar");
+
+            const botonEliminar =
+                evento.target.closest(".btn-eliminar");
+
+            if (botonConsultar) {
+                consultarVenta(botonConsultar);
+            }
+
+            if (botonEliminar) {
+                eliminarVenta(botonEliminar.dataset.id);
+            }
+        });
+
+    // Eventos generales.
+    document.getElementById("nuevaVenta")
+        .addEventListener("click", registrarVenta);
+
+    document.getElementById("cerrarModal")
+        .addEventListener("click", () => modalVenta.close());
+
+    document.getElementById("cancelarModal")
+        .addEventListener("click", () => modalVenta.close());
+
+});
+</script>
+
+</body>
+</html>

@@ -5,6 +5,7 @@ import com.veganwaxstudio.entity.Usuario;
 import com.veganwaxstudio.entity.Venta;
 import com.veganwaxstudio.repository.UsuarioRepository;
 import com.veganwaxstudio.repository.VentaRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,18 +47,19 @@ public class VentaService {
         return ventaRepository.save(venta);
     }
 
-    // Consulta una venta por su identificador.
+    // Consulta una venta por su identificador, incluyendo sus datos de usuario.
     @Transactional(readOnly = true)
     public Venta consultarVenta(Long ventaId) {
-        return ventaRepository.findById(ventaId)
+
+        return ventaRepository.findByIdConUsuario(ventaId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("La venta no existe."));
     }
 
-    // Consulta todas las ventas registradas.
+    // Consulta todas las ventas registradas, incluyendo sus datos de usuario.
     @Transactional(readOnly = true)
     public List<Venta> consultarTodas() {
-        return ventaRepository.findAll();
+        return ventaRepository.findAllConUsuario();
     }
 
     // Consulta las ventas registradas por un usuario.

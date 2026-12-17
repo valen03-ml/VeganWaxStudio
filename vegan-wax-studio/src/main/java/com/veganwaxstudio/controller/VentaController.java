@@ -153,6 +153,7 @@ public class VentaController {
                 venta.getId(),
                 venta.getFechaVenta(),
                 venta.getUsuario().getId(),
+                venta.getUsuario().getNombreCompleto(),
                 venta.getImporteTotal(),
                 venta.getEstado()
         );
@@ -163,6 +164,7 @@ public class VentaController {
             Long id,
             LocalDateTime fechaVenta,
             Long usuarioId,
+            String nombreUsuario,
             BigDecimal importeTotal,
             EstadoVenta estado) {
     }
