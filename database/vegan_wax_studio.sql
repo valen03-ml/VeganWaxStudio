@@ -98,6 +98,44 @@ INSERT INTO `centro` VALUES (1,'Vegan Wax Studio','Avenida Marítima 3','+346009
 UNLOCK TABLES;
 
 --
+-- Table structure for table `detalle_venta`
+--
+
+DROP TABLE IF EXISTS `detalle_venta`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `detalle_venta` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `venta_id` bigint NOT NULL,
+  `producto_id` bigint DEFAULT NULL,
+  `servicio_depilacion_id` bigint DEFAULT NULL,
+  `cantidad` int NOT NULL,
+  `precio_unitario` decimal(10,2) NOT NULL,
+  `subtotal` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_detalle_venta` (`venta_id`),
+  KEY `idx_detalle_producto` (`producto_id`),
+  KEY `idx_detalle_servicio` (`servicio_depilacion_id`),
+  CONSTRAINT `fk_detalle_producto` FOREIGN KEY (`producto_id`) REFERENCES `producto` (`id`),
+  CONSTRAINT `fk_detalle_servicio` FOREIGN KEY (`servicio_depilacion_id`) REFERENCES `servicio_depilacion` (`id`),
+  CONSTRAINT `fk_detalle_venta` FOREIGN KEY (`venta_id`) REFERENCES `venta` (`id`),
+  CONSTRAINT `chk_detalle_cantidad` CHECK ((`cantidad` > 0)),
+  CONSTRAINT `chk_detalle_concepto` CHECK ((((`producto_id` is not null) and (`servicio_depilacion_id` is null)) or ((`producto_id` is null) and (`servicio_depilacion_id` is not null)))),
+  CONSTRAINT `chk_detalle_precio` CHECK ((`precio_unitario` >= 0)),
+  CONSTRAINT `chk_detalle_subtotal` CHECK ((`subtotal` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `detalle_venta`
+--
+
+LOCK TABLES `detalle_venta` WRITE;
+/*!40000 ALTER TABLE `detalle_venta` DISABLE KEYS */;
+/*!40000 ALTER TABLE `detalle_venta` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `material`
 --
 
@@ -327,12 +365,13 @@ CREATE TABLE `venta` (
   `fecha_venta` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `usuario_id` bigint NOT NULL,
   `importe_total` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `estado` enum('BORRADOR','COMPLETADA','CANCELADA') NOT NULL DEFAULT 'BORRADOR',
+  `estado` enum('BORRADOR','COMPLETADA') NOT NULL DEFAULT 'BORRADOR',
+  `metodo_pago` enum('EFECTIVO','TARJETA') DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_venta_usuario` (`usuario_id`),
   CONSTRAINT `fk_venta_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuario` (`id`),
   CONSTRAINT `chk_venta_importe` CHECK ((`importe_total` >= 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -341,6 +380,7 @@ CREATE TABLE `venta` (
 
 LOCK TABLES `venta` WRITE;
 /*!40000 ALTER TABLE `venta` DISABLE KEYS */;
+INSERT INTO `venta` VALUES (2,'2026-12-12 16:21:12',3,0.00,'BORRADOR',NULL),(3,'2026-12-17 05:39:39',3,0.00,'BORRADOR',NULL);
 /*!40000 ALTER TABLE `venta` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -353,4 +393,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-12 13:25:20
+-- Dump completed on 2026-12-17  6:39:48

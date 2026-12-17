@@ -1,12 +1,12 @@
-
 package com.veganwaxstudio.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 // Representa una venta realizada en el centro.
-
 @Entity
 @Table(name = "venta")
 public class Venta {
@@ -29,6 +29,14 @@ public class Venta {
     @Column(nullable = false)
     private EstadoVenta estado = EstadoVenta.BORRADOR;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "metodo_pago")
+    private MetodoPago metodoPago;
+
+    // Una venta puede contener varios detalles.
+    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<DetalleVenta> detalles = new ArrayList<>();
+
     public Venta() {
     }
 
@@ -43,6 +51,18 @@ public class Venta {
         if (estado == null) {
             estado = EstadoVenta.BORRADOR;
         }
+    }
+
+    // Añade un detalle y establece la relación con esta venta.
+    public void agregarDetalle(DetalleVenta detalle) {
+        detalles.add(detalle);
+        detalle.setVenta(this);
+    }
+
+    // Elimina un detalle de esta venta.
+    public void eliminarDetalle(DetalleVenta detalle) {
+        detalles.remove(detalle);
+        detalle.setVenta(null);
     }
 
     public Long getId() {
@@ -79,5 +99,21 @@ public class Venta {
 
     public void setEstado(EstadoVenta estado) {
         this.estado = estado;
+    }
+
+    public MetodoPago getMetodoPago() {
+        return metodoPago;
+    }
+
+    public void setMetodoPago(MetodoPago metodoPago) {
+        this.metodoPago = metodoPago;
+    }
+
+    public List<DetalleVenta> getDetalles() {
+        return detalles;
+    }
+
+    public void setDetalles(List<DetalleVenta> detalles) {
+        this.detalles = detalles;
     }
 }
