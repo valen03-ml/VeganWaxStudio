@@ -107,8 +107,18 @@
             box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
         }
 
+        .modal-pago {
+            width: min(480px, calc(100% - 32px));
+            max-width: 480px;
+            border: none;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
         .modal-venta::backdrop,
-        .modal-edicion::backdrop {
+        .modal-edicion::backdrop,
+        .modal-pago::backdrop {
             background: rgba(24, 36, 51, 0.55);
         }
 
@@ -128,11 +138,21 @@
             justify-content: flex-end;
             gap: 8px;
             margin-top: 24px;
+            flex-wrap: wrap;
         }
 
         .mensaje-resultado {
             display: none;
             margin-bottom: 16px;
+        }
+
+        .mensaje-stock-local {
+            display: none;
+            margin-top: 8px;
+            margin-bottom: 0;
+            padding: 8px 10px;
+            font-size: 0.85rem;
+            line-height: 1.4;
         }
 
         .selector-conceptos {
@@ -179,7 +199,6 @@
             min-width: 110px;
         }
 
-        /* Resultados de búsqueda. */
         .resultados-busqueda {
             border: 1px solid #dce1e7;
             border-radius: 6px;
@@ -216,17 +235,29 @@
             box-shadow: inset 3px 0 #206bc4;
         }
 
+        .resultado-concepto:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+            background: #f5f5f5;
+        }
+
         .resultado-nombre {
             min-width: 0;
             overflow-wrap: anywhere;
             font-weight: 500;
         }
 
-        .resultado-codigo {
+        .resultado-codigo,
+        .resultado-stock {
             display: block;
             margin-top: 3px;
             font-size: 0.8rem;
             color: #626976;
+        }
+
+        .resultado-stock.sin-stock {
+            color: #d63939;
+            font-weight: 600;
         }
 
         .resultado-precio {
@@ -267,6 +298,40 @@
         .estado-venta {
             display: inline-block;
             margin-top: 12px;
+        }
+
+        .stock-disponible {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.85rem;
+            color: #626976;
+        }
+
+        .opcion-pago {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid #dce1e7;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .opcion-pago:hover {
+            background: #f5f8fc;
+        }
+
+        .opcion-pago input {
+            margin: 0;
+        }
+
+        .opcion-pago strong {
+            display: block;
+        }
+
+        .opcion-pago small {
+            color: #626976;
         }
 
         @media (max-width: 767px) {
@@ -310,7 +375,6 @@
 <body>
 <div class="page">
 
-    <!-- Cabecera superior. -->
     <header class="main-header">
         <h1 class="navbar-brand mb-0">Vegan Wax Studio</h1>
 
@@ -329,7 +393,6 @@
 
     <div class="main-layout">
 
-        <!-- Menú lateral. -->
         <aside class="sidebar">
             <nav class="navbar-nav">
 
@@ -380,7 +443,6 @@
             </nav>
         </aside>
 
-        <!-- Contenido principal. -->
         <main class="main-content">
 
             <div class="page-header mb-4">
@@ -409,7 +471,6 @@
                     </div>
                 </div>
 
-                <!-- Tabla del historial de ventas. -->
                 <div class="table-responsive">
                     <table class="table table-vcenter card-table">
 
@@ -420,6 +481,7 @@
                                 <th>Usuario</th>
                                 <th>Importe total</th>
                                 <th>Estado</th>
+                                <th>Método de pago</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
@@ -454,6 +516,18 @@
                                     </span>
                                 </td>
 
+                                <td>
+                                    <span th:if="${venta.metodoPago != null}"
+                                        th:text="${venta.metodoPago.name() == 'EFECTIVO' ? 'Efectivo' : 'Tarjeta'}">
+                                        Método
+                                    </span>
+
+                                    <span th:if="${venta.metodoPago == null}"
+                                        class="text-secondary">
+                                        -
+                                    </span>
+                                </td>
+
                                 <td class="acciones-venta">
 
                                     <button type="button"
@@ -485,7 +559,7 @@
                             </tr>
 
                             <tr th:if="${#lists.isEmpty(ventas)}">
-                                <td colspan="6"
+                                <td colspan="7"
                                     class="text-center text-secondary py-4">
                                     No hay ventas registradas.
                                 </td>
@@ -557,7 +631,6 @@
             role="alert">
         </div>
 
-        <!-- Información de la venta. -->
         <div class="card card-sm mb-4">
             <div class="card-body">
                 <div class="row">
@@ -581,7 +654,6 @@
             </div>
         </div>
 
-        <!-- Selector unificado de productos y servicios. -->
         <h4 class="mb-3">Añadir conceptos</h4>
 
         <div class="selector-conceptos mb-4">
@@ -608,7 +680,6 @@
 
             <div class="contenido-selector">
 
-                <!-- Panel de productos. -->
                 <section id="panelProductos" role="tabpanel">
 
                     <div class="mb-3">
@@ -648,6 +719,11 @@
                                     min="1"
                                     step="1"
                                     value="1">
+
+                            <div id="mensajeStockProducto"
+                                class="alert alert-danger mensaje-stock-local"
+                                role="alert">
+                            </div>
                         </div>
 
                         <div class="col-md-8">
@@ -661,7 +737,6 @@
                     </div>
                 </section>
 
-                <!-- Panel de servicios. -->
                 <section id="panelServicios" role="tabpanel" hidden>
 
                     <label class="form-label">
@@ -737,7 +812,6 @@
             </div>
         </div>
 
-        <!-- Detalles de la venta. -->
         <h4 class="mb-3">Conceptos de la venta</h4>
 
         <div class="table-responsive">
@@ -774,11 +848,90 @@
             </span>
         </div>
 
+        <!-- Aviso específico para errores al intentar cerrar la venta. -->
+        <div id="mensajeConfirmacion"
+            class="alert mensaje-resultado"
+            role="alert">
+        </div>
+
         <div class="modal-pie">
             <button type="button"
                     id="finalizarEdicion"
                     class="btn btn-outline-secondary">
-                Cerrar
+                Cerrar sin confirmar
+            </button>
+
+            <button type="button"
+                    id="confirmarVenta"
+                    class="btn btn-success">
+                Continuar y cerrar venta
+            </button>
+        </div>
+
+    </div>
+</dialog>
+
+<!-- Modal para seleccionar el método de pago. -->
+<dialog id="modalPago" class="modal-pago">
+    <div class="modal-contenido">
+
+        <div class="modal-cabecera">
+            <h3 class="mb-0">Método de pago</h3>
+
+            <button type="button"
+                    id="cerrarModalPago"
+                    class="btn-close"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+
+        <p class="text-secondary mb-3">
+            Selecciona cómo se ha realizado el pago de esta venta.
+        </p>
+
+        <div class="mb-3">
+
+            <label class="opcion-pago">
+                <input type="radio"
+                    name="metodoPago"
+                    value="EFECTIVO"
+                    checked>
+
+                <span>
+                    <strong>Efectivo</strong>
+                    <small>Pago realizado en efectivo.</small>
+                </span>
+            </label>
+
+            <label class="opcion-pago">
+                <input type="radio"
+                    name="metodoPago"
+                    value="TARJETA">
+
+                <span>
+                    <strong>Tarjeta</strong>
+                    <small>Pago realizado mediante tarjeta.</small>
+                </span>
+            </label>
+
+        </div>
+
+        <div id="mensajePago"
+            class="alert mensaje-resultado"
+            role="alert">
+        </div>
+
+        <div class="modal-pie">
+            <button type="button"
+                    id="cancelarPago"
+                    class="btn btn-outline-secondary">
+                Volver
+            </button>
+
+            <button type="button"
+                    id="aceptarPago"
+                    class="btn btn-success">
+                Confirmar venta
             </button>
         </div>
 
@@ -796,11 +949,23 @@ document.addEventListener("DOMContentLoaded", function () {
     const mensajeEdicion =
         document.getElementById("mensajeEdicion");
 
+    const mensajeConfirmacion =
+        document.getElementById("mensajeConfirmacion");
+
+    const mensajeStockProducto =
+        document.getElementById("mensajeStockProducto");
+
+    const cantidadProducto =
+        document.getElementById("cantidadProducto");
+
     const modalVenta =
         document.getElementById("modalVenta");
 
     const modalEdicion =
         document.getElementById("modalEdicion");
+
+    const modalPago =
+        document.getElementById("modalPago");
 
     const datosVenta =
         document.getElementById("datosVenta");
@@ -826,15 +991,39 @@ document.addEventListener("DOMContentLoaded", function () {
     const servicioSeleccionado =
         document.getElementById("servicioSeleccionado");
 
+    const botonConfirmarVenta =
+        document.getElementById("confirmarVenta");
+
+    const botonAceptarPago =
+        document.getElementById("aceptarPago");
+
+    const botonNuevaVenta =
+        document.getElementById("nuevaVenta");
+
     let ventaActualId = null;
 
     let productosDisponibles = [];
     let serviciosDisponibles = [];
+    let detallesActuales = [];
 
     let generoSeleccionado = "MUJER";
 
     let productoSeleccionadoId = null;
     let servicioSeleccionadoId = null;
+
+    let confirmacionEnCurso = false;
+
+    const ventaConfirmada = sessionStorage.getItem("ventaConfirmada");
+
+    if (ventaConfirmada) {
+        mostrarMensaje(
+            "La venta número " + ventaConfirmada +
+            " se ha completado correctamente y se han actualizado las existencias.",
+            "success"
+        );
+
+        sessionStorage.removeItem("ventaConfirmada");
+    }
 
     // Muestra un mensaje en la pantalla principal.
     function mostrarMensaje(texto, tipo) {
@@ -852,6 +1041,50 @@ document.addEventListener("DOMContentLoaded", function () {
         mensajeEdicion.className =
             "alert mensaje-resultado alert-" + tipo;
         mensajeEdicion.style.display = "block";
+    }
+
+    // Muestra un mensaje junto a los botones de confirmación.
+    function mostrarMensajeConfirmacion(texto, tipo) {
+        mensajeConfirmacion.textContent = texto;
+        mensajeConfirmacion.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensajeConfirmacion.style.display = "block";
+    }
+
+    // Oculta el mensaje situado junto a los botones de confirmación.
+    function ocultarMensajeConfirmacion() {
+        mensajeConfirmacion.textContent = "";
+        mensajeConfirmacion.style.display = "none";
+    }
+
+    // Muestra un mensaje dentro del modal de pago.
+    function mostrarMensajePago(texto, tipo) {
+        const mensaje = document.getElementById("mensajePago");
+
+        mensaje.textContent = texto;
+        mensaje.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensaje.style.display = "block";
+    }
+
+    // Oculta el mensaje del modal de pago.
+    function ocultarMensajePago() {
+        const mensaje = document.getElementById("mensajePago");
+
+        mensaje.textContent = "";
+        mensaje.style.display = "none";
+    }
+
+    // Muestra un aviso junto al campo donde se ha producido el error.
+    function mostrarAvisoStock(elemento, texto) {
+        elemento.textContent = texto;
+        elemento.style.display = "block";
+    }
+
+    // Oculta un aviso local de existencias.
+    function ocultarAvisoStock(elemento) {
+        elemento.textContent = "";
+        elemento.style.display = "none";
     }
 
     function ocultarMensaje() {
@@ -907,24 +1140,45 @@ document.addEventListener("DOMContentLoaded", function () {
         }) + " €";
     }
 
-    // Registra una nueva venta en estado BORRADOR.
+    // Convierte el método de pago en un texto legible.
+    function formatoMetodoPago(metodoPago) {
+        if (metodoPago === "EFECTIVO") {
+            return "Efectivo";
+        }
+
+        if (metodoPago === "TARJETA") {
+            return "Tarjeta";
+        }
+
+        return "-";
+    }
+
+    // Registra una nueva venta y abre directamente su ventana de edición.
     async function registrarVenta() {
         ocultarMensaje();
+
+        botonNuevaVenta.disabled = true;
+        botonNuevaVenta.textContent = "Creando venta...";
 
         try {
             const venta = await consultarAPI("/api/ventas", {
                 method: "POST"
             });
 
-            mostrarMensaje(
-                "Venta número " + venta.id + " registrada correctamente.",
-                "success"
-            );
+            if (!venta || !venta.id) {
+                throw new Error(
+                    "No se ha podido obtener el identificador de la nueva venta."
+                );
+            }
 
-            window.location.reload();
+            await abrirEdicion(venta.id);
 
         } catch (error) {
             mostrarMensaje(error.message, "danger");
+
+        } finally {
+            botonNuevaVenta.disabled = false;
+            botonNuevaVenta.textContent = "Nueva venta";
         }
     }
 
@@ -949,7 +1203,6 @@ document.addEventListener("DOMContentLoaded", function () {
         modalVenta.showModal();
 
         try {
-            // Consulta los datos generales y los detalles de la venta.
             const [venta, detalles] = await Promise.all([
                 consultarAPI("/api/ventas/" + ventaId),
                 consultarAPI("/api/ventas/" + ventaId + "/detalles")
@@ -957,7 +1210,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             datosVenta.replaceChildren();
 
-            // Información general de la venta.
             const informacion = document.createElement("div");
             informacion.className = "row g-3 mb-4";
 
@@ -965,7 +1217,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 ["Identificador", venta.id],
                 ["Fecha", boton.dataset.fecha],
                 ["Usuario", venta.nombreUsuario],
-                ["Estado", venta.estado]
+                ["Estado", venta.estado],
+                ["Método de pago", formatoMetodoPago(venta.metodoPago)]
             ];
 
             campos.forEach(([nombre, valor]) => {
@@ -986,14 +1239,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             datosVenta.appendChild(informacion);
 
-            // Título de los conceptos incluidos en la venta.
             const titulo = document.createElement("h4");
             titulo.className = "mb-3";
             titulo.textContent = "Conceptos de la venta";
 
             datosVenta.appendChild(titulo);
 
-            // Tabla con los productos y servicios.
             const contenedor = document.createElement("div");
             contenedor.className = "table-responsive";
 
@@ -1059,7 +1310,6 @@ document.addEventListener("DOMContentLoaded", function () {
             contenedor.appendChild(tabla);
             datosVenta.appendChild(contenedor);
 
-            // Importe total de la venta.
             const separador = document.createElement("hr");
             datosVenta.appendChild(separador);
 
@@ -1144,6 +1394,48 @@ document.addEventListener("DOMContentLoaded", function () {
         filtrarProductos();
     }
 
+    // Actualiza los productos y los detalles para comprobar el stock.
+    async function actualizarDatosStock() {
+        const [productos, detalles] = await Promise.all([
+            consultarAPI("/api/productos/activos"),
+            consultarAPI("/api/ventas/" + ventaActualId + "/detalles")
+        ]);
+
+        productosDisponibles = productos || [];
+        detallesActuales = detalles || [];
+
+        filtrarProductos();
+    }
+
+    // Busca un producto por su identificador.
+    function buscarProductoPorId(productoId) {
+        return productosDisponibles.find(
+            producto => Number(producto.id) === Number(productoId)
+        );
+    }
+
+    // Calcula las unidades que todavía se pueden añadir a esta venta.
+    function calcularStockDisponibleEnVenta(productoId, detalleIdExcluir = null) {
+        const producto = buscarProductoPorId(productoId);
+
+        if (!producto) {
+            return 0;
+        }
+
+        const stockFisico = Number(producto.cantidadDisponible || 0);
+
+        const cantidadEnOtrosDetalles = detallesActuales
+            .filter(detalle =>
+                detalle.tipoConcepto === "PRODUCTO" &&
+                Number(detalle.conceptoId) === Number(productoId) &&
+                (detalleIdExcluir === null ||
+                    Number(detalle.id) !== Number(detalleIdExcluir))
+            )
+            .reduce((total, detalle) => total + Number(detalle.cantidad || 0), 0);
+
+        return Math.max(0, stockFisico - cantidadEnOtrosDetalles);
+    }
+
     // Muestra un mensaje cuando no hay resultados.
     function mostrarSinResultados(contenedor, mensaje) {
         contenedor.replaceChildren();
@@ -1155,8 +1447,15 @@ document.addEventListener("DOMContentLoaded", function () {
         contenedor.appendChild(elemento);
     }
 
-    // Crea una sugerencia de búsqueda con precio alineado.
-    function crearResultado(nombre, precio, codigo, seleccionado, alSeleccionar) {
+    // Crea una sugerencia de búsqueda con precio y texto adicional.
+    function crearResultado(
+        nombre,
+        precio,
+        codigo,
+        seleccionado,
+        alSeleccionar,
+        informacionExtra = ""
+    ) {
         const boton = document.createElement("button");
 
         boton.type = "button";
@@ -1177,6 +1476,18 @@ document.addEventListener("DOMContentLoaded", function () {
             columnaNombre.appendChild(referencia);
         }
 
+        if (informacionExtra) {
+            const extra = document.createElement("small");
+            extra.className = "resultado-stock";
+            extra.textContent = informacionExtra;
+
+            if (informacionExtra.includes("Sin existencias")) {
+                extra.classList.add("sin-stock");
+            }
+
+            columnaNombre.appendChild(extra);
+        }
+
         const columnaPrecio = document.createElement("span");
         columnaPrecio.className = "resultado-precio";
         columnaPrecio.textContent = formatoImporte(precio);
@@ -1193,6 +1504,9 @@ document.addEventListener("DOMContentLoaded", function () {
     function seleccionarProducto(producto) {
         productoSeleccionadoId = producto.id;
 
+        const stockParaVenta =
+            calcularStockDisponibleEnVenta(producto.id);
+
         productoSeleccionado.replaceChildren();
 
         const texto = document.createElement("div");
@@ -1206,8 +1520,19 @@ document.addEventListener("DOMContentLoaded", function () {
             document.createTextNode(" · " + formatoImporte(producto.precioVenta))
         );
 
+        const stock = document.createElement("span");
+        stock.className = "stock-disponible";
+        stock.textContent =
+            "Unidades disponibles para esta venta: " + stockParaVenta;
+
+        texto.appendChild(stock);
+
         productoSeleccionado.appendChild(texto);
         productoSeleccionado.style.display = "block";
+
+        cantidadProducto.max = stockParaVenta;
+
+        ocultarAvisoStock(mensajeStockProducto);
 
         filtrarProductos();
     }
@@ -1234,13 +1559,22 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         filtrados.slice(0, 10).forEach(producto => {
+            const stock = Number(producto.cantidadDisponible || 0);
+
             const resultado = crearResultado(
                 producto.nombre,
                 producto.precioVenta,
                 producto.codigoReferencia || "",
                 producto.id === productoSeleccionadoId,
-                () => seleccionarProducto(producto)
+                () => seleccionarProducto(producto),
+                stock > 0
+                    ? "Stock disponible: " + stock + " uds."
+                    : "Sin existencias"
             );
+
+            if (stock <= 0) {
+                resultado.disabled = true;
+            }
 
             resultadosProductos.appendChild(resultado);
         });
@@ -1337,9 +1671,11 @@ document.addEventListener("DOMContentLoaded", function () {
             "/api/ventas/" + ventaActualId
         );
 
+        detallesActuales = detalles || [];
+
         tablaDetalles.innerHTML = "";
 
-        if (!detalles || detalles.length === 0) {
+        if (!detallesActuales.length) {
             const fila = document.createElement("tr");
             const celda = document.createElement("td");
 
@@ -1352,7 +1688,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } else {
 
-            detalles.forEach(detalle => {
+            detallesActuales.forEach(detalle => {
                 const fila = document.createElement("tr");
 
                 anadirCelda(fila, detalle.tipoConcepto);
@@ -1364,7 +1700,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     formatoImporte(detalle.precioUnitario)
                 );
 
-                // Campo para modificar la cantidad.
                 const celdaCantidad = document.createElement("td");
                 const inputCantidad = document.createElement("input");
 
@@ -1375,7 +1710,35 @@ document.addEventListener("DOMContentLoaded", function () {
                 inputCantidad.className = "form-control form-control-sm";
                 inputCantidad.style.width = "85px";
 
-                celdaCantidad.appendChild(inputCantidad);
+                let avisoStockDetalle = null;
+
+                if (detalle.tipoConcepto === "PRODUCTO") {
+                    const stockMaximo =
+                        calcularStockDisponibleEnVenta(
+                            detalle.conceptoId,
+                            detalle.id
+                        );
+
+                    inputCantidad.max = stockMaximo;
+
+                    const ayudaStock = document.createElement("small");
+                    ayudaStock.className = "stock-disponible";
+                    ayudaStock.textContent =
+                        "Máximo: " + stockMaximo;
+
+                    avisoStockDetalle = document.createElement("div");
+                    avisoStockDetalle.className =
+                        "alert alert-danger mensaje-stock-local";
+                    avisoStockDetalle.setAttribute("role", "alert");
+
+                    celdaCantidad.appendChild(inputCantidad);
+                    celdaCantidad.appendChild(ayudaStock);
+                    celdaCantidad.appendChild(avisoStockDetalle);
+
+                } else {
+                    celdaCantidad.appendChild(inputCantidad);
+                }
+
                 fila.appendChild(celdaCantidad);
 
                 anadirCelda(
@@ -1383,7 +1746,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     formatoImporte(detalle.subtotal)
                 );
 
-                // Botones para guardar cambios o eliminar el detalle.
                 const celdaAcciones = document.createElement("td");
 
                 const botonGuardar = document.createElement("button");
@@ -1396,15 +1758,54 @@ document.addEventListener("DOMContentLoaded", function () {
                     const cantidad = Number(inputCantidad.value);
 
                     if (!Number.isInteger(cantidad) || cantidad <= 0) {
-                        mostrarMensajeEdicion(
-                            "La cantidad debe ser un número entero positivo.",
-                            "danger"
-                        );
+                        if (avisoStockDetalle) {
+                            mostrarAvisoStock(
+                                avisoStockDetalle,
+                                "La cantidad debe ser un número entero positivo."
+                            );
+                        } else {
+                            mostrarMensajeEdicion(
+                                "La cantidad debe ser un número entero positivo.",
+                                "danger"
+                            );
+                        }
                         return;
                     }
 
                     try {
                         ocultarMensajeEdicion();
+
+                        if (detalle.tipoConcepto === "PRODUCTO") {
+                            await actualizarDatosStock();
+
+                            const producto =
+                                buscarProductoPorId(detalle.conceptoId);
+
+                            if (!producto) {
+                                mostrarAvisoStock(
+                                    avisoStockDetalle,
+                                    "Este producto ya no está activo o disponible."
+                                );
+                                return;
+                            }
+
+                            const stockMaximo =
+                                calcularStockDisponibleEnVenta(
+                                    detalle.conceptoId,
+                                    detalle.id
+                                );
+
+                            if (cantidad > stockMaximo) {
+                                mostrarAvisoStock(
+                                    avisoStockDetalle,
+                                    "No hay existencias suficientes. Puedes establecer como máximo " +
+                                    stockMaximo + " unidades de este producto."
+                                );
+                                return;
+                            }
+
+                            ocultarAvisoStock(avisoStockDetalle);
+                        }
 
                         await consultarAPI(
                             "/api/ventas/" + ventaActualId +
@@ -1428,7 +1829,20 @@ document.addEventListener("DOMContentLoaded", function () {
                         await cargarDetalles();
 
                     } catch (error) {
-                        mostrarMensajeEdicion(error.message, "danger");
+                        if (avisoStockDetalle) {
+                            mostrarAvisoStock(
+                                avisoStockDetalle,
+                                error.message
+                            );
+                        } else {
+                            mostrarMensajeEdicion(error.message, "danger");
+                        }
+                    }
+                });
+
+                inputCantidad.addEventListener("input", function () {
+                    if (avisoStockDetalle) {
+                        ocultarAvisoStock(avisoStockDetalle);
                     }
                 });
 
@@ -1482,6 +1896,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function reiniciarSelectores() {
         productoSeleccionadoId = null;
         servicioSeleccionadoId = null;
+        detallesActuales = [];
 
         buscarProducto.value = "";
         buscarServicio.value = "";
@@ -1491,6 +1906,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         productoSeleccionado.style.display = "none";
         servicioSeleccionado.style.display = "none";
+
+        ocultarAvisoStock(mensajeStockProducto);
 
         mostrarSinResultados(
             resultadosProductos,
@@ -1506,8 +1923,16 @@ document.addEventListener("DOMContentLoaded", function () {
     // Abre el modal de edición de una venta.
     async function abrirEdicion(id) {
         ocultarMensajeEdicion();
+        ocultarMensajeConfirmacion();
 
         ventaActualId = id;
+        confirmacionEnCurso = false;
+
+        botonConfirmarVenta.disabled = false;
+        botonConfirmarVenta.textContent = "Continuar y cerrar venta";
+
+        botonAceptarPago.disabled = false;
+        botonAceptarPago.textContent = "Confirmar venta";
 
         document.getElementById("numeroVentaEdicion").textContent = id;
 
@@ -1550,9 +1975,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // Añade un producto a la venta actual.
     async function anadirProducto() {
         ocultarMensajeEdicion();
+        ocultarAvisoStock(mensajeStockProducto);
 
-        const cantidad =
-            Number(document.getElementById("cantidadProducto").value);
+        const cantidad = Number(cantidadProducto.value);
 
         if (!productoSeleccionadoId) {
             mostrarMensajeEdicion(
@@ -1563,14 +1988,47 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         if (!Number.isInteger(cantidad) || cantidad <= 0) {
-            mostrarMensajeEdicion(
-                "La cantidad debe ser un número entero positivo.",
-                "danger"
+            mostrarAvisoStock(
+                mensajeStockProducto,
+                "La cantidad debe ser un número entero positivo."
             );
             return;
         }
 
         try {
+            await actualizarDatosStock();
+
+            const producto =
+                buscarProductoPorId(productoSeleccionadoId);
+
+            if (!producto) {
+                mostrarAvisoStock(
+                    mensajeStockProducto,
+                    "El producto ya no está activo o no se encuentra disponible."
+                );
+                return;
+            }
+
+            const stockMaximo =
+                calcularStockDisponibleEnVenta(productoSeleccionadoId);
+
+            if (stockMaximo <= 0) {
+                mostrarAvisoStock(
+                    mensajeStockProducto,
+                    "Este producto ya no tiene existencias disponibles para esta venta."
+                );
+                return;
+            }
+
+            if (cantidad > stockMaximo) {
+                mostrarAvisoStock(
+                    mensajeStockProducto,
+                    "No hay existencias suficientes. Puedes añadir como máximo " +
+                    stockMaximo + " unidades de este producto."
+                );
+                return;
+            }
+
             await consultarAPI(
                 "/api/ventas/" + ventaActualId +
                 "/detalles/productos",
@@ -1589,19 +2047,23 @@ document.addEventListener("DOMContentLoaded", function () {
             productoSeleccionadoId = null;
             productoSeleccionado.style.display = "none";
             buscarProducto.value = "";
-            document.getElementById("cantidadProducto").value = 1;
+            cantidadProducto.value = 1;
 
-            filtrarProductos();
+            ocultarAvisoStock(mensajeStockProducto);
 
             mostrarMensajeEdicion(
                 "Producto añadido correctamente.",
                 "success"
             );
 
+            await actualizarDatosStock();
             await cargarDetalles();
 
         } catch (error) {
-            mostrarMensajeEdicion(error.message, "danger");
+            mostrarAvisoStock(
+                mensajeStockProducto,
+                error.message
+            );
         }
     }
 
@@ -1663,6 +2125,130 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    // Comprueba los detalles y abre la selección del método de pago.
+    async function confirmarVenta() {
+
+        if (confirmacionEnCurso) {
+            return;
+        }
+
+        ocultarMensajeEdicion();
+        ocultarMensajeConfirmacion();
+
+        try {
+            await cargarDetalles();
+
+            if (!detallesActuales || detallesActuales.length === 0) {
+                mostrarMensajeConfirmacion(
+                    "No se puede completar una venta sin conceptos. Añade al menos un producto o servicio.",
+                    "danger"
+                );
+                return;
+            }
+
+        } catch (error) {
+            mostrarMensajeConfirmacion(
+                "No se han podido comprobar los detalles de la venta: " +
+                error.message,
+                "danger"
+            );
+            return;
+        }
+
+        document.querySelector(
+            'input[name="metodoPago"][value="EFECTIVO"]'
+        ).checked = true;
+
+        ocultarMensajePago();
+
+        modalPago.showModal();
+    }
+
+    // Envía el método de pago y solicita al servidor confirmar la venta.
+    async function procesarConfirmacionVenta() {
+
+        if (confirmacionEnCurso) {
+            return;
+        }
+
+        const metodoPagoSeleccionado =
+            document.querySelector('input[name="metodoPago"]:checked');
+
+        if (!metodoPagoSeleccionado) {
+            mostrarMensajePago(
+                "Selecciona un método de pago para continuar.",
+                "danger"
+            );
+            return;
+        }
+
+        const aceptada = confirm(
+            "¿Deseas confirmar y cerrar esta venta?\n\n" +
+            "Método de pago: " +
+            formatoMetodoPago(metodoPagoSeleccionado.value) + ".\n\n" +
+            "Se comprobarán las existencias y se descontarán automáticamente " +
+            "las unidades de los productos vendidos.\n\n" +
+            "Esta operación no se puede deshacer desde la pantalla de ventas."
+        );
+
+        if (!aceptada) {
+            return;
+        }
+
+        confirmacionEnCurso = true;
+
+        botonConfirmarVenta.disabled = true;
+        botonConfirmarVenta.textContent = "Confirmando venta...";
+
+        botonAceptarPago.disabled = true;
+        botonAceptarPago.textContent = "Procesando...";
+
+        try {
+            const venta = await consultarAPI(
+                "/api/ventas/" + ventaActualId + "/confirmar",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        metodoPago: metodoPagoSeleccionado.value
+                    })
+                }
+            );
+
+            if (!venta || venta.estado !== "COMPLETADA") {
+                throw new Error(
+                    "El servidor no ha confirmado correctamente la venta."
+                );
+            }
+
+            sessionStorage.setItem(
+                "ventaConfirmada",
+                String(venta.id)
+            );
+
+            modalPago.close();
+            modalEdicion.close();
+
+            window.location.reload();
+
+        } catch (error) {
+            confirmacionEnCurso = false;
+
+            botonConfirmarVenta.disabled = false;
+            botonConfirmarVenta.textContent = "Continuar y cerrar venta";
+
+            botonAceptarPago.disabled = false;
+            botonAceptarPago.textContent = "Confirmar venta";
+
+            mostrarMensajePago(
+                "No se ha podido completar la venta: " + error.message,
+                "danger"
+            );
+        }
+    }
+
     // Gestiona los botones de las filas de la tabla de ventas.
     document.getElementById("tablaVentas")
         .addEventListener("click", function (evento) {
@@ -1707,6 +2293,7 @@ document.addEventListener("DOMContentLoaded", function () {
     buscarProducto.addEventListener("input", function () {
         productoSeleccionadoId = null;
         productoSeleccionado.style.display = "none";
+        ocultarAvisoStock(mensajeStockProducto);
         filtrarProductos();
     });
 
@@ -1714,6 +2301,11 @@ document.addEventListener("DOMContentLoaded", function () {
         servicioSeleccionadoId = null;
         servicioSeleccionado.style.display = "none";
         filtrarServicios();
+    });
+
+    // Limpia los avisos cuando el usuario modifica la cantidad.
+    cantidadProducto.addEventListener("input", function () {
+        ocultarAvisoStock(mensajeStockProducto);
     });
 
     // Eventos generales.
@@ -1726,20 +2318,42 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("cancelarModal")
         .addEventListener("click", () => modalVenta.close());
 
+    // Cierra la edición y actualiza el historial de ventas.
     document.getElementById("cerrarEdicion")
-        .addEventListener("click", () => modalEdicion.close());
+        .addEventListener("click", () => {
+            modalEdicion.close();
+            window.location.reload();
+        });
 
+    // Cerrar el modal sin confirmar no descuenta existencias.
     document.getElementById("finalizarEdicion")
         .addEventListener("click", () => {
             modalEdicion.close();
             window.location.reload();
         });
 
+    // Cerrar la selección de pago permite volver a editar la venta.
+    document.getElementById("cerrarModalPago")
+        .addEventListener("click", () => modalPago.close());
+
+    document.getElementById("cancelarPago")
+        .addEventListener("click", () => modalPago.close());
+
     document.getElementById("anadirProducto")
         .addEventListener("click", anadirProducto);
 
     document.getElementById("anadirServicio")
         .addEventListener("click", anadirServicio);
+
+    botonConfirmarVenta.addEventListener(
+        "click",
+        confirmarVenta
+    );
+
+    botonAceptarPago.addEventListener(
+        "click",
+        procesarConfirmacionVenta
+    );
 
 });
 </script>

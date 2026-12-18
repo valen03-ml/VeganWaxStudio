@@ -2,6 +2,7 @@ package com.veganwaxstudio.service;
 
 import com.veganwaxstudio.entity.DetalleVenta;
 import com.veganwaxstudio.entity.EstadoVenta;
+import com.veganwaxstudio.entity.MetodoPago;
 import com.veganwaxstudio.entity.Producto;
 import com.veganwaxstudio.entity.ServicioDepilacion;
 import com.veganwaxstudio.entity.Usuario;
@@ -257,11 +258,17 @@ public class VentaService {
 		ventaRepository.save(venta);
 	}
 
-	// Confirma una venta y descuenta automáticamente las existencias.
+	// Confirma una venta, registra el método de pago y descuenta las existencias.
 	public Venta confirmarVenta(
 			Long ventaId,
 			Long usuarioAutenticadoId,
-			String perfil) {
+			String perfil,
+			MetodoPago metodoPago) {
+
+		if (metodoPago == null) {
+			throw new IllegalArgumentException(
+					"Debe seleccionar un método de pago.");
+		}
 
 		// Comprueba los permisos antes de modificar el inventario.
 		validarPermisosVenta(ventaId, usuarioAutenticadoId, perfil);
@@ -288,6 +295,12 @@ public class VentaService {
 
 			validarCantidad(detalle.getCantidad());
 
+			if (detalle.getProducto() != null
+					&& detalle.getServicioDepilacion() != null) {
+				throw new IllegalStateException(
+						"Un detalle no puede contener simultáneamente un producto y un servicio.");
+			}
+
 			if (detalle.getProducto() != null) {
 				Long productoId = detalle.getProducto().getId();
 
@@ -308,8 +321,7 @@ public class VentaService {
 			}
 		}
 
-		// Bloquea los productos en orden de identificador para evitar
-		// interbloqueos entre ventas que contengan varios productos.
+		// Bloquea los productos en orden de identificador para evitar interbloqueos.
 		Map<Long, Producto> productosBloqueados = new TreeMap<>();
 
 		for (Long productoId : cantidadesPorProducto.keySet()) {
@@ -357,12 +369,14 @@ public class VentaService {
 					producto.getCantidadDisponible() - cantidadVendida);
 		}
 
-		// Recalcula el importe y completa la venta.
+		// Registra el método de pago y completa la venta.
+		venta.setMetodoPago(metodoPago);
 		recalcularImporteTotal(venta);
 		venta.setEstado(EstadoVenta.COMPLETADA);
 
 		// Fuerza la sincronización de los cambios dentro de la transacción.
 		productoRepository.flush();
+
 		return ventaRepository.saveAndFlush(venta);
 	}
 

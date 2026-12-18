@@ -2,6 +2,7 @@ package com.veganwaxstudio.service;
 
 import com.veganwaxstudio.entity.DetalleVenta;
 import com.veganwaxstudio.entity.EstadoVenta;
+import com.veganwaxstudio.entity.MetodoPago;
 import com.veganwaxstudio.entity.Producto;
 import com.veganwaxstudio.entity.ServicioDepilacion;
 import com.veganwaxstudio.entity.Usuario;
@@ -492,10 +493,11 @@ class VentaServiceTest {
 				.thenAnswer(invocacion -> invocacion.getArgument(0));
 
 		Venta resultado = ventaService.confirmarVenta(
-				1L, 1L, "Recepcionista");
+				1L, 1L, "Recepcionista", MetodoPago.EFECTIVO);
 
 		assertSame(venta, resultado);
 		assertEquals(EstadoVenta.COMPLETADA, resultado.getEstado());
+		assertEquals(MetodoPago.EFECTIVO, resultado.getMetodoPago());
 		assertEquals(17, producto.getCantidadDisponible());
 		assertEquals(new BigDecimal("37.50"), resultado.getImporteTotal());
 
@@ -522,9 +524,10 @@ class VentaServiceTest {
 				.thenAnswer(invocacion -> invocacion.getArgument(0));
 
 		Venta resultado = ventaService.confirmarVenta(
-				1L, 1L, "Recepcionista");
+				1L, 1L, "Recepcionista", MetodoPago.TARJETA);
 
 		assertEquals(EstadoVenta.COMPLETADA, resultado.getEstado());
+		assertEquals(MetodoPago.TARJETA, resultado.getMetodoPago());
 		assertEquals(stockInicial, producto.getCantidadDisponible());
 		assertEquals(new BigDecimal("50.00"), resultado.getImporteTotal());
 
@@ -554,9 +557,10 @@ class VentaServiceTest {
 				.thenAnswer(invocacion -> invocacion.getArgument(0));
 
 		Venta resultado = ventaService.confirmarVenta(
-				1L, 1L, "Encargado");
+				1L, 1L, "Encargado", MetodoPago.EFECTIVO);
 
 		assertEquals(EstadoVenta.COMPLETADA, resultado.getEstado());
+		assertEquals(MetodoPago.EFECTIVO, resultado.getMetodoPago());
 		assertEquals(18, producto.getCantidadDisponible());
 		assertEquals(new BigDecimal("50.00"), resultado.getImporteTotal());
 
@@ -574,7 +578,7 @@ class VentaServiceTest {
 
 		assertThrows(IllegalStateException.class,
 				() -> ventaService.confirmarVenta(
-						1L, 1L, "Jefe"));
+						1L, 1L, "Jefe", MetodoPago.EFECTIVO));
 
 		assertEquals(EstadoVenta.BORRADOR, venta.getEstado());
 
@@ -599,7 +603,7 @@ class VentaServiceTest {
 
 		assertThrows(IllegalStateException.class,
 				() -> ventaService.confirmarVenta(
-						1L, 1L, "Jefe"));
+						1L, 1L, "Jefe", MetodoPago.EFECTIVO));
 
 		assertEquals(20, producto.getCantidadDisponible());
 		assertEquals(EstadoVenta.BORRADOR, venta.getEstado());
@@ -622,7 +626,7 @@ class VentaServiceTest {
 
 		assertThrows(IllegalStateException.class,
 				() -> ventaService.confirmarVenta(
-						1L, 1L, "Jefe"));
+						1L, 1L, "Jefe", MetodoPago.EFECTIVO));
 
 		assertEquals(EstadoVenta.COMPLETADA, venta.getEstado());
 
@@ -648,7 +652,7 @@ class VentaServiceTest {
 
 		assertThrows(IllegalStateException.class,
 				() -> ventaService.confirmarVenta(
-						1L, 1L, "Jefe"));
+						1L, 1L, "Jefe", MetodoPago.EFECTIVO));
 
 		assertEquals(20, producto.getCantidadDisponible());
 		assertEquals(EstadoVenta.BORRADOR, venta.getEstado());
