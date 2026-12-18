@@ -1,4 +1,3 @@
-
 package com.veganwaxstudio.entity;
 
 import jakarta.persistence.*;
@@ -19,8 +18,8 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Código de referencia obligatorio y único para identificar el producto.
-    @NotBlank(message = "El código de referencia es obligatorio")
+    // Código de referencia único, generado automáticamente por el sistema.
+    // No es necesario que el usuario lo introduzca al registrar un producto.
     @Size(max = 50)
     @Column(name = "codigo_referencia", nullable = false, unique = true, length = 50)
     private String codigoReferencia;
@@ -80,12 +79,12 @@ public class Producto {
         this.id = id;
     }
 
-    // Devuelve el código de referencia del producto.
+    // Devuelve el código de referencia generado por el sistema.
     public String getCodigoReferencia() {
         return codigoReferencia;
     }
 
-    // Establece el código de referencia del producto.
+    // Establece el código de referencia generado por el sistema.
     public void setCodigoReferencia(String codigoReferencia) {
         this.codigoReferencia = codigoReferencia;
     }

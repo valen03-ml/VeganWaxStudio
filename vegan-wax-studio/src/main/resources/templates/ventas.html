@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gestión de ventas - Vegan Wax Studio</title>
+
+    <link rel="stylesheet" th:href="@{/css/tabler.min.css}">
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-header {
+            min-height: 65px;
+            padding: 0 24px;
+            border-bottom: 1px solid #e6e7e9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .main-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            padding: 24px 16px;
+            border-right: 1px solid #e6e7e9;
+            background-color: #ffffff;
+        }
+
+        .sidebar .navbar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            white-space: normal;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+
+        .sidebar .nav-link-title {
+            display: block;
+            white-space: normal;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #f0f2f5;
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 32px;
+        }
+
+        .acciones-venta {
+            white-space: nowrap;
+            min-width: 190px;
+        }
+
+        .acciones-venta .btn {
+            margin: 2px;
+        }
+
+        .modal-venta {
+            width: min(950px, calc(100% - 32px));
+            max-width: 950px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: none;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-edicion {
+            width: min(1050px, calc(100% - 32px));
+            max-width: 1050px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: none;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-pago {
+            width: min(480px, calc(100% - 32px));
+            max-width: 480px;
+            border: none;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-venta::backdrop,
+        .modal-edicion::backdrop,
+        .modal-pago::backdrop {
+            background: rgba(24, 36, 51, 0.55);
+        }
+
+        .modal-contenido {
+            padding: 24px;
+        }
+
+        .modal-cabecera {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-pie {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .mensaje-resultado {
+            display: none;
+            margin-bottom: 16px;
+        }
+
+        .mensaje-stock-local {
+            display: none;
+            margin-top: 8px;
+            margin-bottom: 0;
+            padding: 8px 10px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .selector-conceptos {
+            border: 1px solid #e6e7e9;
+            border-radius: 8px;
+            overflow: visible;
+        }
+
+        .pestanas-conceptos {
+            display: flex;
+            border-bottom: 1px solid #e6e7e9;
+            background-color: #f8fafc;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+        }
+
+        .pestana-concepto {
+            flex: 1;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 14px;
+            background: transparent;
+            color: #626976;
+            font-weight: 600;
+        }
+
+        .pestana-concepto.activa {
+            color: #206bc4;
+            background-color: #ffffff;
+            border-bottom-color: #206bc4;
+        }
+
+        .contenido-selector {
+            padding: 20px;
+        }
+
+        .filtros-genero {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .filtros-genero .btn {
+            min-width: 110px;
+        }
+
+        .resultados-busqueda {
+            border: 1px solid #dce1e7;
+            border-radius: 6px;
+            margin-top: 8px;
+            max-height: 260px;
+            overflow-y: auto;
+            background: #ffffff;
+        }
+
+        .resultado-concepto {
+            width: 100%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 115px;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 15px;
+            border: none;
+            border-bottom: 1px solid #edf0f2;
+            background: #ffffff;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .resultado-concepto:last-child {
+            border-bottom: none;
+        }
+
+        .resultado-concepto:hover {
+            background: #f5f8fc;
+        }
+
+        .resultado-concepto.seleccionado {
+            background: #edf5ff;
+            box-shadow: inset 3px 0 #206bc4;
+        }
+
+        .resultado-concepto:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+            background: #f5f5f5;
+        }
+
+        .resultado-nombre {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-weight: 500;
+        }
+
+        .resultado-codigo,
+        .resultado-stock {
+            display: block;
+            margin-top: 3px;
+            font-size: 0.8rem;
+            color: #626976;
+        }
+
+        .resultado-stock.sin-stock {
+            color: #d63939;
+            font-weight: 600;
+        }
+
+        .resultado-precio {
+            text-align: right;
+            white-space: nowrap;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sin-resultados {
+            padding: 16px;
+            text-align: center;
+            color: #626976;
+        }
+
+        .concepto-seleccionado {
+            display: none;
+            padding: 12px 14px;
+            margin-top: 12px;
+            border: 1px solid #cfe2ff;
+            border-radius: 6px;
+            background: #f0f6ff;
+        }
+
+        .concepto-seleccionado strong {
+            color: #206bc4;
+        }
+
+        .total-venta {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .tabla-detalles td {
+            vertical-align: middle;
+        }
+
+        .estado-venta {
+            display: inline-block;
+            margin-top: 12px;
+        }
+
+        .stock-disponible {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.85rem;
+            color: #626976;
+        }
+
+        .opcion-pago {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid #dce1e7;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .opcion-pago:hover {
+            background: #f5f8fc;
+        }
+
+        .opcion-pago input {
+            margin: 0;
+        }
+
+        .opcion-pago strong {
+            display: block;
+        }
+
+        .opcion-pago small {
+            color: #626976;
+        }
+
+        @media (max-width: 767px) {
+            .main-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                border-right: none;
+                border-bottom: 1px solid #e6e7e9;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .main-header {
+                padding: 12px 16px;
+                flex-wrap: wrap;
+            }
+
+            .contenido-selector {
+                padding: 14px;
+            }
+
+            .resultado-concepto {
+                grid-template-columns: minmax(0, 1fr) 95px;
+                gap: 8px;
+                padding: 12px 10px;
+            }
+
+            .modal-contenido {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <header class="main-header">
+        <h1 class="navbar-brand mb-0">Vegan Wax Studio</h1>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-secondary">
+                <strong th:text="${session.nombreUsuario}">Usuario</strong>
+            </span>
+
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-danger">
+                    Cerrar sesión
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="main-layout">
+
+        <aside class="sidebar">
+            <nav class="navbar-nav">
+
+                <a class="nav-link" th:href="@{/inicio}">
+                    <span class="nav-link-title">Inicio</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${session.perfil == 'Jefe'}"
+                    th:href="@{/centro}">
+                    <span class="nav-link-title">Datos del centro</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/productos}">
+                    <span class="nav-link-title">Productos para la venta</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${session.perfil == 'Jefe' or session.perfil == 'Encargado'}"
+                    th:href="@{/materiales}">
+                    <span class="nav-link-title">
+                        Materiales para servicios de depilación
+                    </span>
+                </a>
+
+                <a class="nav-link" th:href="@{/servicios-depilacion}">
+                    <span class="nav-link-title">Servicios de depilación</span>
+                </a>
+
+                <a class="nav-link active" th:href="@{/ventas}">
+                    <span class="nav-link-title">Ventas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/informes}">
+                    <span class="nav-link-title">Informes y estadísticas</span>
+                </a>
+
+                <a class="nav-link" th:href="@{/inventario}">
+                    <span class="nav-link-title">Inventario</span>
+                </a>
+
+                <a class="nav-link"
+                    th:if="${session.perfil == 'Jefe'}"
+                    th:href="@{/usuarios}">
+                    <span class="nav-link-title">Usuarios y permisos</span>
+                </a>
+
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <div class="page-header mb-4">
+                <div>
+                    <h2 class="page-title">Gestión de ventas</h2>
+                    <div class="text-secondary mt-1">
+                        Consulta, registra y gestiona las ventas del centro.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h3 class="card-title mb-0">Historial de ventas</h3>
+
+                    <button type="button" id="nuevaVenta" class="btn btn-primary">
+                        Nueva venta
+                    </button>
+                </div>
+
+                <div class="px-3 pt-3">
+                    <div id="mensajeResultado"
+                        class="alert mensaje-resultado"
+                        role="alert">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+
+                        <thead>
+                            <tr>
+                                <th>Identificador</th>
+                                <th>Fecha</th>
+                                <th>Usuario</th>
+                                <th>Importe total</th>
+                                <th>Estado</th>
+                                <th>Método de pago</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaVentas">
+
+                            <tr th:each="venta : ${ventas}">
+
+                                <td th:text="${venta.id}">1</td>
+
+                                <td th:text="${#temporals.format(venta.fechaVenta, 'dd/MM/yyyy HH:mm')}">
+                                    Fecha
+                                </td>
+
+                                <td th:text="${venta.usuario.id + ' - ' + venta.usuario.nombreCompleto}">
+                                    Usuario
+                                </td>
+
+                                <td th:text="${#numbers.formatDecimal(venta.importeTotal, 1, 2) + ' €'}">
+                                    0,00 €
+                                </td>
+
+                                <td>
+                                    <span th:if="${venta.estado.name() == 'BORRADOR'}"
+                                            class="badge bg-warning text-dark">
+                                        BORRADOR
+                                    </span>
+
+                                    <span th:if="${venta.estado.name() == 'COMPLETADA'}"
+                                            class="badge bg-success text-white">
+                                        COMPLETADA
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span th:if="${venta.metodoPago != null}"
+                                        th:text="${venta.metodoPago.name() == 'EFECTIVO' ? 'Efectivo' : 'Tarjeta'}">
+                                        Método
+                                    </span>
+
+                                    <span th:if="${venta.metodoPago == null}"
+                                        class="text-secondary">
+                                        -
+                                    </span>
+                                </td>
+
+                                <td class="acciones-venta">
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary btn-consultar"
+                                            th:attr="data-id=${venta.id},
+                                            data-fecha=${#temporals.format(venta.fechaVenta, 'dd/MM/yyyy HH:mm')},
+                                            data-usuario=${venta.usuario.id + ' - ' + venta.usuario.nombreCompleto},
+                                            data-importe=${#numbers.formatDecimal(venta.importeTotal, 1, 2) + ' €'},
+                                            data-estado=${venta.estado}">
+                                        Consultar
+                                    </button>
+
+                                    <button type="button"
+                                            th:if="${venta.estado.name() == 'BORRADOR' and (session.perfil == 'Jefe' or session.perfil == 'Encargado' or (session.perfil == 'Recepcionista' and session.usuarioId == venta.usuario.id))}"
+                                            class="btn btn-sm btn-outline-warning btn-editar"
+                                            th:attr="data-id=${venta.id}">
+                                        Editar
+                                    </button>
+
+                                    <button type="button"
+                                            th:if="${venta.estado.name() == 'BORRADOR' and (session.perfil == 'Jefe' or session.perfil == 'Encargado' or (session.perfil == 'Recepcionista' and session.usuarioId == venta.usuario.id))}"
+                                            class="btn btn-sm btn-outline-danger btn-eliminar"
+                                            th:attr="data-id=${venta.id}">
+                                        Eliminar
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                            <tr th:if="${#lists.isEmpty(ventas)}">
+                                <td colspan="7"
+                                    class="text-center text-secondary py-4">
+                                    No hay ventas registradas.
+                                </td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer footer-transparent">
+        <div class="container-fluid text-center text-secondary">
+            Vegan Wax Studio - Sistema de gestión
+        </div>
+    </footer>
+
+</div>
+
+<!-- Modal para consultar una venta. -->
+<dialog id="modalVenta" class="modal-venta">
+    <div class="modal-contenido">
+
+        <div class="modal-cabecera">
+            <h3 class="mb-0">Datos de la venta</h3>
+
+            <button type="button"
+                    id="cerrarModal"
+                    class="btn-close"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+
+        <div id="datosVenta"></div>
+
+        <div class="modal-pie">
+            <button type="button"
+                    id="cancelarModal"
+                    class="btn btn-outline-secondary">
+                Cerrar
+            </button>
+        </div>
+
+    </div>
+</dialog>
+
+<!-- Modal para editar una venta en borrador. -->
+<dialog id="modalEdicion" class="modal-edicion">
+    <div class="modal-contenido">
+
+        <div class="modal-cabecera">
+            <div>
+                <h3 class="mb-1">Editar venta</h3>
+                <div class="text-secondary">
+                    Venta número <strong id="numeroVentaEdicion"></strong>
+                </div>
+            </div>
+
+            <button type="button"
+                    id="cerrarEdicion"
+                    class="btn-close"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+
+        <div id="mensajeEdicion"
+            class="alert mensaje-resultado"
+            role="alert">
+        </div>
+
+        <div class="card card-sm mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-secondary">Fecha</div>
+                        <strong id="fechaVentaEdicion">-</strong>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="text-secondary">Usuario</div>
+                        <strong id="usuarioVentaEdicion">-</strong>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="text-secondary">Estado</div>
+                        <span class="badge bg-warning text-dark">
+                            BORRADOR
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h4 class="mb-3">Añadir conceptos</h4>
+
+        <div class="selector-conceptos mb-4">
+
+            <div class="pestanas-conceptos" role="tablist">
+
+                <button type="button"
+                        id="pestanaProductos"
+                        class="pestana-concepto activa"
+                        role="tab"
+                        aria-selected="true">
+                    Productos
+                </button>
+
+                <button type="button"
+                        id="pestanaServicios"
+                        class="pestana-concepto"
+                        role="tab"
+                        aria-selected="false">
+                    Servicios de depilación
+                </button>
+
+            </div>
+
+            <div class="contenido-selector">
+
+                <section id="panelProductos" role="tabpanel">
+
+                    <div class="mb-3">
+                        <label for="buscarProducto" class="form-label">
+                            Buscar producto
+                        </label>
+
+                        <input type="search"
+                                id="buscarProducto"
+                                class="form-control"
+                                placeholder="Escribe el nombre o código del producto..."
+                                autocomplete="off">
+                    </div>
+
+                    <div id="resultadosProductos"
+                        class="resultados-busqueda"
+                        aria-live="polite">
+                        <div class="sin-resultados">
+                            Escribe para buscar productos.
+                        </div>
+                    </div>
+
+                    <div id="productoSeleccionado"
+                        class="concepto-seleccionado">
+                    </div>
+
+                    <div class="row align-items-end g-3 mt-2">
+
+                        <div class="col-md-4">
+                            <label for="cantidadProducto" class="form-label">
+                                Cantidad
+                            </label>
+
+                            <input type="number"
+                                    id="cantidadProducto"
+                                    class="form-control"
+                                    min="1"
+                                    step="1"
+                                    value="1">
+
+                            <div id="mensajeStockProducto"
+                                class="alert alert-danger mensaje-stock-local"
+                                role="alert">
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <button type="button"
+                                    id="anadirProducto"
+                                    class="btn btn-primary w-100">
+                                Añadir producto a la venta
+                            </button>
+                        </div>
+
+                    </div>
+                </section>
+
+                <section id="panelServicios" role="tabpanel" hidden>
+
+                    <label class="form-label">
+                        Seleccionar género
+                    </label>
+
+                    <div class="filtros-genero">
+
+                        <button type="button"
+                                id="filtroMujer"
+                                class="btn btn-outline-primary active">
+                            Mujer
+                        </button>
+
+                        <button type="button"
+                                id="filtroHombre"
+                                class="btn btn-outline-primary">
+                            Hombre
+                        </button>
+
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="buscarServicio" class="form-label">
+                            Buscar servicio
+                        </label>
+
+                        <input type="search"
+                                id="buscarServicio"
+                                class="form-control"
+                                placeholder="Escribe el nombre del servicio..."
+                                autocomplete="off">
+                    </div>
+
+                    <div id="resultadosServicios"
+                        class="resultados-busqueda"
+                        aria-live="polite">
+                        <div class="sin-resultados">
+                            Escribe para buscar servicios.
+                        </div>
+                    </div>
+
+                    <div id="servicioSeleccionado"
+                        class="concepto-seleccionado">
+                    </div>
+
+                    <div class="row align-items-end g-3 mt-2">
+
+                        <div class="col-md-4">
+                            <label for="cantidadServicio" class="form-label">
+                                Cantidad
+                            </label>
+
+                            <input type="number"
+                                    id="cantidadServicio"
+                                    class="form-control"
+                                    min="1"
+                                    step="1"
+                                    value="1">
+                        </div>
+
+                        <div class="col-md-8">
+                            <button type="button"
+                                    id="anadirServicio"
+                                    class="btn btn-primary w-100">
+                                Añadir servicio a la venta
+                            </button>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <h4 class="mb-3">Conceptos de la venta</h4>
+
+        <div class="table-responsive">
+            <table class="table table-vcenter table-detalles">
+
+                <thead>
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Concepto</th>
+                        <th>Género</th>
+                        <th>Precio unitario</th>
+                        <th>Cantidad</th>
+                        <th>Subtotal</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tablaDetalles">
+                    <tr>
+                        <td colspan="7"
+                            class="text-center text-secondary">
+                            Cargando detalles...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-end align-items-center mt-3">
+            <span class="me-3">Importe total:</span>
+            <span id="importeTotalEdicion" class="total-venta">
+                0,00 €
+            </span>
+        </div>
+
+        <!-- Aviso específico para errores al intentar cerrar la venta. -->
+        <div id="mensajeConfirmacion"
+            class="alert mensaje-resultado"
+            role="alert">
+        </div>
+
+        <div class="modal-pie">
+            <button type="button"
+                    id="finalizarEdicion"
+                    class="btn btn-outline-secondary">
+                Cerrar sin confirmar
+            </button>
+
+            <button type="button"
+                    id="confirmarVenta"
+                    class="btn btn-success">
+                Continuar y cerrar venta
+            </button>
+        </div>
+
+    </div>
+</dialog>
+
+<!-- Modal para seleccionar el método de pago. -->
+<dialog id="modalPago" class="modal-pago">
+    <div class="modal-contenido">
+
+        <div class="modal-cabecera">
+            <h3 class="mb-0">Método de pago</h3>
+
+            <button type="button"
+                    id="cerrarModalPago"
+                    class="btn-close"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+
+        <p class="text-secondary mb-3">
+            Selecciona cómo se ha realizado el pago de esta venta.
+        </p>
+
+        <div class="mb-3">
+
+            <label class="opcion-pago">
+                <input type="radio"
+                    name="metodoPago"
+                    value="EFECTIVO"
+                    checked>
+
+                <span>
+                    <strong>Efectivo</strong>
+                    <small>Pago realizado en efectivo.</small>
+                </span>
+            </label>
+
+            <label class="opcion-pago">
+                <input type="radio"
+                    name="metodoPago"
+                    value="TARJETA">
+
+                <span>
+                    <strong>Tarjeta</strong>
+                    <small>Pago realizado mediante tarjeta.</small>
+                </span>
+            </label>
+
+        </div>
+
+        <div id="mensajePago"
+            class="alert mensaje-resultado"
+            role="alert">
+        </div>
+
+        <div class="modal-pie">
+            <button type="button"
+                    id="cancelarPago"
+                    class="btn btn-outline-secondary">
+                Volver
+            </button>
+
+            <button type="button"
+                    id="aceptarPago"
+                    class="btn btn-success">
+                Confirmar venta
+            </button>
+        </div>
+
+    </div>
+</dialog>
+
+<script th:src="@{/js/tabler.min.js}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const mensajeResultado =
+        document.getElementById("mensajeResultado");
+
+    const mensajeEdicion =
+        document.getElementById("mensajeEdicion");
+
+    const mensajeConfirmacion =
+        document.getElementById("mensajeConfirmacion");
+
+    const mensajeStockProducto =
+        document.getElementById("mensajeStockProducto");
+
+    const cantidadProducto =
+        document.getElementById("cantidadProducto");
+
+    const modalVenta =
+        document.getElementById("modalVenta");
+
+    const modalEdicion =
+        document.getElementById("modalEdicion");
+
+    const modalPago =
+        document.getElementById("modalPago");
+
+    const datosVenta =
+        document.getElementById("datosVenta");
+
+    const tablaDetalles =
+        document.getElementById("tablaDetalles");
+
+    const buscarProducto =
+        document.getElementById("buscarProducto");
+
+    const buscarServicio =
+        document.getElementById("buscarServicio");
+
+    const resultadosProductos =
+        document.getElementById("resultadosProductos");
+
+    const resultadosServicios =
+        document.getElementById("resultadosServicios");
+
+    const productoSeleccionado =
+        document.getElementById("productoSeleccionado");
+
+    const servicioSeleccionado =
+        document.getElementById("servicioSeleccionado");
+
+    const botonConfirmarVenta =
+        document.getElementById("confirmarVenta");
+
+    const botonAceptarPago =
+        document.getElementById("aceptarPago");
+
+    const botonNuevaVenta =
+        document.getElementById("nuevaVenta");
+
+    let ventaActualId = null;
+
+    let productosDisponibles = [];
+    let serviciosDisponibles = [];
+    let detallesActuales = [];
+
+    let generoSeleccionado = "MUJER";
+
+    let productoSeleccionadoId = null;
+    let servicioSeleccionadoId = null;
+
+    let confirmacionEnCurso = false;
+
+    const ventaConfirmada = sessionStorage.getItem("ventaConfirmada");
+
+    if (ventaConfirmada) {
+        mostrarMensaje(
+            "La venta número " + ventaConfirmada +
+            " se ha completado correctamente y se han actualizado las existencias.",
+            "success"
+        );
+
+        sessionStorage.removeItem("ventaConfirmada");
+    }
+
+    // Muestra un mensaje en la pantalla principal.
+    function mostrarMensaje(texto, tipo) {
+        mensajeResultado.textContent = texto;
+        mensajeResultado.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensajeResultado.style.display = "block";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Muestra un mensaje dentro del modal de edición.
+    function mostrarMensajeEdicion(texto, tipo) {
+        mensajeEdicion.textContent = texto;
+        mensajeEdicion.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensajeEdicion.style.display = "block";
+    }
+
+    // Muestra un mensaje junto a los botones de confirmación.
+    function mostrarMensajeConfirmacion(texto, tipo) {
+        mensajeConfirmacion.textContent = texto;
+        mensajeConfirmacion.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensajeConfirmacion.style.display = "block";
+    }
+
+    // Oculta el mensaje situado junto a los botones de confirmación.
+    function ocultarMensajeConfirmacion() {
+        mensajeConfirmacion.textContent = "";
+        mensajeConfirmacion.style.display = "none";
+    }
+
+    // Muestra un mensaje dentro del modal de pago.
+    function mostrarMensajePago(texto, tipo) {
+        const mensaje = document.getElementById("mensajePago");
+
+        mensaje.textContent = texto;
+        mensaje.className =
+            "alert mensaje-resultado alert-" + tipo;
+        mensaje.style.display = "block";
+    }
+
+    // Oculta el mensaje del modal de pago.
+    function ocultarMensajePago() {
+        const mensaje = document.getElementById("mensajePago");
+
+        mensaje.textContent = "";
+        mensaje.style.display = "none";
+    }
+
+    // Muestra un aviso junto al campo donde se ha producido el error.
+    function mostrarAvisoStock(elemento, texto) {
+        elemento.textContent = texto;
+        elemento.style.display = "block";
+    }
+
+    // Oculta un aviso local de existencias.
+    function ocultarAvisoStock(elemento) {
+        elemento.textContent = "";
+        elemento.style.display = "none";
+    }
+
+    function ocultarMensaje() {
+        mensajeResultado.textContent = "";
+        mensajeResultado.style.display = "none";
+    }
+
+    function ocultarMensajeEdicion() {
+        mensajeEdicion.textContent = "";
+        mensajeEdicion.style.display = "none";
+    }
+
+    // Obtiene el mensaje devuelto por el servidor.
+    async function obtenerMensajeError(respuesta) {
+        const texto = await respuesta.text();
+
+        if (!texto) {
+            return "No se ha podido completar la operación.";
+        }
+
+        try {
+            const datos = JSON.parse(texto);
+            return datos.message || datos.mensaje || datos.error || texto;
+        } catch {
+            return texto;
+        }
+    }
+
+    // Consulta la API utilizando la sesión autenticada.
+    async function consultarAPI(url, opciones = {}) {
+        const respuesta = await fetch(url, {
+            credentials: "same-origin",
+            ...opciones
+        });
+
+        if (!respuesta.ok) {
+            throw new Error(await obtenerMensajeError(respuesta));
+        }
+
+        if (respuesta.status === 204) {
+            return null;
+        }
+
+        const texto = await respuesta.text();
+        return texto ? JSON.parse(texto) : null;
+    }
+
+    // Formatea un importe monetario.
+    function formatoImporte(valor) {
+        return Number(valor || 0).toLocaleString("es-ES", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }) + " €";
+    }
+
+    // Convierte el método de pago en un texto legible.
+    function formatoMetodoPago(metodoPago) {
+        if (metodoPago === "EFECTIVO") {
+            return "Efectivo";
+        }
+
+        if (metodoPago === "TARJETA") {
+            return "Tarjeta";
+        }
+
+        return "-";
+    }
+
+    // Registra una nueva venta y abre directamente su ventana de edición.
+    async function registrarVenta() {
+        ocultarMensaje();
+
+        botonNuevaVenta.disabled = true;
+        botonNuevaVenta.textContent = "Creando venta...";
+
+        try {
+            const venta = await consultarAPI("/api/ventas", {
+                method: "POST"
+            });
+
+            if (!venta || !venta.id) {
+                throw new Error(
+                    "No se ha podido obtener el identificador de la nueva venta."
+                );
+            }
+
+            await abrirEdicion(venta.id);
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+
+        } finally {
+            botonNuevaVenta.disabled = false;
+            botonNuevaVenta.textContent = "Nueva venta";
+        }
+    }
+
+    // Añade una celda de texto a una fila.
+    function anadirCelda(fila, texto) {
+        const celda = document.createElement("td");
+        celda.textContent = texto;
+        fila.appendChild(celda);
+        return celda;
+    }
+
+    // Muestra los datos generales y los conceptos de una venta.
+    async function consultarVenta(boton) {
+        const ventaId = boton.dataset.id;
+
+        datosVenta.replaceChildren();
+
+        const cargando = document.createElement("p");
+        cargando.textContent = "Cargando información de la venta...";
+        datosVenta.appendChild(cargando);
+
+        modalVenta.showModal();
+
+        try {
+            const [venta, detalles] = await Promise.all([
+                consultarAPI("/api/ventas/" + ventaId),
+                consultarAPI("/api/ventas/" + ventaId + "/detalles")
+            ]);
+
+            datosVenta.replaceChildren();
+
+            const informacion = document.createElement("div");
+            informacion.className = "row g-3 mb-4";
+
+            const campos = [
+                ["Identificador", venta.id],
+                ["Fecha", boton.dataset.fecha],
+                ["Usuario", venta.nombreUsuario],
+                ["Estado", venta.estado],
+                ["Método de pago", formatoMetodoPago(venta.metodoPago)]
+            ];
+
+            campos.forEach(([nombre, valor]) => {
+                const columna = document.createElement("div");
+                columna.className = "col-md-6";
+
+                const etiqueta = document.createElement("div");
+                etiqueta.className = "text-secondary small";
+                etiqueta.textContent = nombre;
+
+                const contenido = document.createElement("strong");
+                contenido.textContent = valor || "-";
+
+                columna.appendChild(etiqueta);
+                columna.appendChild(contenido);
+                informacion.appendChild(columna);
+            });
+
+            datosVenta.appendChild(informacion);
+
+            const titulo = document.createElement("h4");
+            titulo.className = "mb-3";
+            titulo.textContent = "Conceptos de la venta";
+
+            datosVenta.appendChild(titulo);
+
+            const contenedor = document.createElement("div");
+            contenedor.className = "table-responsive";
+
+            const tabla = document.createElement("table");
+            tabla.className = "table table-vcenter";
+
+            const cabecera = document.createElement("thead");
+            const filaCabecera = document.createElement("tr");
+
+            [
+                "Tipo",
+                "Concepto",
+                "Género",
+                "Precio unitario",
+                "Cantidad",
+                "Subtotal"
+            ].forEach(texto => {
+                const th = document.createElement("th");
+                th.textContent = texto;
+                filaCabecera.appendChild(th);
+            });
+
+            cabecera.appendChild(filaCabecera);
+            tabla.appendChild(cabecera);
+
+            const cuerpo = document.createElement("tbody");
+
+            if (!detalles || detalles.length === 0) {
+                const fila = document.createElement("tr");
+                const celda = document.createElement("td");
+
+                celda.colSpan = 6;
+                celda.className = "text-center text-secondary py-4";
+                celda.textContent = "Esta venta todavía no tiene conceptos.";
+
+                fila.appendChild(celda);
+                cuerpo.appendChild(fila);
+
+            } else {
+                detalles.forEach(detalle => {
+                    const fila = document.createElement("tr");
+
+                    const valores = [
+                        detalle.tipoConcepto,
+                        detalle.nombreConcepto,
+                        detalle.genero || "-",
+                        formatoImporte(detalle.precioUnitario),
+                        detalle.cantidad,
+                        formatoImporte(detalle.subtotal)
+                    ];
+
+                    valores.forEach(valor => {
+                        const celda = document.createElement("td");
+                        celda.textContent = valor;
+                        fila.appendChild(celda);
+                    });
+
+                    cuerpo.appendChild(fila);
+                });
+            }
+
+            tabla.appendChild(cuerpo);
+            contenedor.appendChild(tabla);
+            datosVenta.appendChild(contenedor);
+
+            const separador = document.createElement("hr");
+            datosVenta.appendChild(separador);
+
+            const total = document.createElement("div");
+            total.className =
+                "d-flex justify-content-end align-items-center gap-3";
+
+            const etiquetaTotal = document.createElement("strong");
+            etiquetaTotal.textContent = "Importe total:";
+
+            const importe = document.createElement("span");
+            importe.className = "h2 mb-0 text-primary";
+            importe.textContent = formatoImporte(venta.importeTotal);
+
+            total.appendChild(etiquetaTotal);
+            total.appendChild(importe);
+
+            datosVenta.appendChild(total);
+
+        } catch (error) {
+            datosVenta.replaceChildren();
+
+            const mensaje = document.createElement("div");
+            mensaje.className = "alert alert-danger";
+            mensaje.textContent =
+                "No se ha podido consultar la venta: " + error.message;
+
+            datosVenta.appendChild(mensaje);
+        }
+    }
+
+    // Elimina una venta en estado BORRADOR.
+    async function eliminarVenta(id) {
+        if (!confirm("¿Deseas eliminar esta venta?")) {
+            return;
+        }
+
+        ocultarMensaje();
+
+        try {
+            await consultarAPI("/api/ventas/" + id, {
+                method: "DELETE"
+            });
+
+            mostrarMensaje(
+                "La venta se ha eliminado correctamente.",
+                "success"
+            );
+
+            window.location.reload();
+
+        } catch (error) {
+            mostrarMensaje(error.message, "danger");
+        }
+    }
+
+    // Cambia entre las pestañas de productos y servicios.
+    function cambiarPestana(tipo) {
+        const esProducto = tipo === "PRODUCTOS";
+
+        document.getElementById("panelProductos").hidden = !esProducto;
+        document.getElementById("panelServicios").hidden = esProducto;
+
+        document.getElementById("pestanaProductos")
+            .classList.toggle("activa", esProducto);
+
+        document.getElementById("pestanaServicios")
+            .classList.toggle("activa", !esProducto);
+
+        document.getElementById("pestanaProductos")
+            .setAttribute("aria-selected", String(esProducto));
+
+        document.getElementById("pestanaServicios")
+            .setAttribute("aria-selected", String(!esProducto));
+    }
+
+    // Carga los productos activos.
+    async function cargarProductos() {
+        productosDisponibles =
+            await consultarAPI("/api/productos/activos");
+
+        filtrarProductos();
+    }
+
+    // Actualiza los productos y los detalles para comprobar el stock.
+    async function actualizarDatosStock() {
+        const [productos, detalles] = await Promise.all([
+            consultarAPI("/api/productos/activos"),
+            consultarAPI("/api/ventas/" + ventaActualId + "/detalles")
+        ]);
+
+        productosDisponibles = productos || [];
+        detallesActuales = detalles || [];
+
+        filtrarProductos();
+    }
+
+    // Busca un producto por su identificador.
+    function buscarProductoPorId(productoId) {
+        return productosDisponibles.find(
+            producto => Number(producto.id) === Number(productoId)
+        );
+    }
+
+    // Calcula las unidades que todavía se pueden añadir a esta venta.
+    function calcularStockDisponibleEnVenta(productoId, detalleIdExcluir = null) {
+        const producto = buscarProductoPorId(productoId);
+
+        if (!producto) {
+            return 0;
+        }
+
+        const stockFisico = Number(producto.cantidadDisponible || 0);
+
+        const cantidadEnOtrosDetalles = detallesActuales
+            .filter(detalle =>
+                detalle.tipoConcepto === "PRODUCTO" &&
+                Number(detalle.conceptoId) === Number(productoId) &&
+                (detalleIdExcluir === null ||
+                    Number(detalle.id) !== Number(detalleIdExcluir))
+            )
+            .reduce((total, detalle) => total + Number(detalle.cantidad || 0), 0);
+
+        return Math.max(0, stockFisico - cantidadEnOtrosDetalles);
+    }
+
+    // Muestra un mensaje cuando no hay resultados.
+    function mostrarSinResultados(contenedor, mensaje) {
+        contenedor.replaceChildren();
+
+        const elemento = document.createElement("div");
+        elemento.className = "sin-resultados";
+        elemento.textContent = mensaje;
+
+        contenedor.appendChild(elemento);
+    }
+
+    // Crea una sugerencia de búsqueda con precio y texto adicional.
+    function crearResultado(
+        nombre,
+        precio,
+        codigo,
+        seleccionado,
+        alSeleccionar,
+        informacionExtra = ""
+    ) {
+        const boton = document.createElement("button");
+
+        boton.type = "button";
+        boton.className = "resultado-concepto";
+
+        if (seleccionado) {
+            boton.classList.add("seleccionado");
+        }
+
+        const columnaNombre = document.createElement("span");
+        columnaNombre.className = "resultado-nombre";
+        columnaNombre.textContent = nombre;
+
+        if (codigo) {
+            const referencia = document.createElement("small");
+            referencia.className = "resultado-codigo";
+            referencia.textContent = codigo;
+            columnaNombre.appendChild(referencia);
+        }
+
+        if (informacionExtra) {
+            const extra = document.createElement("small");
+            extra.className = "resultado-stock";
+            extra.textContent = informacionExtra;
+
+            if (informacionExtra.includes("Sin existencias")) {
+                extra.classList.add("sin-stock");
+            }
+
+            columnaNombre.appendChild(extra);
+        }
+
+        const columnaPrecio = document.createElement("span");
+        columnaPrecio.className = "resultado-precio";
+        columnaPrecio.textContent = formatoImporte(precio);
+
+        boton.appendChild(columnaNombre);
+        boton.appendChild(columnaPrecio);
+
+        boton.addEventListener("click", alSeleccionar);
+
+        return boton;
+    }
+
+    // Selecciona un producto y muestra su información.
+    function seleccionarProducto(producto) {
+        productoSeleccionadoId = producto.id;
+
+        const stockParaVenta =
+            calcularStockDisponibleEnVenta(producto.id);
+
+        productoSeleccionado.replaceChildren();
+
+        const texto = document.createElement("div");
+        texto.appendChild(document.createTextNode("Producto seleccionado: "));
+
+        const nombre = document.createElement("strong");
+        nombre.textContent = producto.nombre;
+
+        texto.appendChild(nombre);
+        texto.appendChild(
+            document.createTextNode(" · " + formatoImporte(producto.precioVenta))
+        );
+
+        const stock = document.createElement("span");
+        stock.className = "stock-disponible";
+        stock.textContent =
+            "Unidades disponibles para esta venta: " + stockParaVenta;
+
+        texto.appendChild(stock);
+
+        productoSeleccionado.appendChild(texto);
+        productoSeleccionado.style.display = "block";
+
+        cantidadProducto.max = stockParaVenta;
+
+        ocultarAvisoStock(mensajeStockProducto);
+
+        filtrarProductos();
+    }
+
+    // Busca productos por nombre o código de referencia.
+    function filtrarProductos() {
+        const texto = buscarProducto.value.trim().toLowerCase();
+
+        const filtrados = productosDisponibles.filter(producto => {
+            const nombre = (producto.nombre || "").toLowerCase();
+            const codigo = (producto.codigoReferencia || "").toLowerCase();
+
+            return nombre.includes(texto) || codigo.includes(texto);
+        });
+
+        resultadosProductos.replaceChildren();
+
+        if (filtrados.length === 0) {
+            mostrarSinResultados(
+                resultadosProductos,
+                "No se encontraron productos."
+            );
+            return;
+        }
+
+        filtrados.slice(0, 10).forEach(producto => {
+            const stock = Number(producto.cantidadDisponible || 0);
+
+            const resultado = crearResultado(
+                producto.nombre,
+                producto.precioVenta,
+                producto.codigoReferencia || "",
+                producto.id === productoSeleccionadoId,
+                () => seleccionarProducto(producto),
+                stock > 0
+                    ? "Stock disponible: " + stock + " uds."
+                    : "Sin existencias"
+            );
+
+            if (stock <= 0) {
+                resultado.disabled = true;
+            }
+
+            resultadosProductos.appendChild(resultado);
+        });
+    }
+
+    // Carga los servicios activos.
+    async function cargarServicios() {
+        serviciosDisponibles =
+            await consultarAPI("/api/servicios-depilacion/activos");
+
+        filtrarServicios();
+    }
+
+    // Selecciona un servicio y muestra su información.
+    function seleccionarServicio(servicio) {
+        servicioSeleccionadoId = servicio.id;
+
+        servicioSeleccionado.replaceChildren();
+
+        const texto = document.createElement("div");
+        texto.appendChild(document.createTextNode("Servicio seleccionado: "));
+
+        const nombre = document.createElement("strong");
+        nombre.textContent = servicio.nombre;
+
+        texto.appendChild(nombre);
+        texto.appendChild(
+            document.createTextNode(" · " + formatoImporte(servicio.precio))
+        );
+
+        servicioSeleccionado.appendChild(texto);
+        servicioSeleccionado.style.display = "block";
+
+        filtrarServicios();
+    }
+
+    // Filtra los servicios por género y nombre.
+    function filtrarServicios() {
+        const texto = buscarServicio.value.trim().toLowerCase();
+
+        const filtrados = serviciosDisponibles.filter(servicio => {
+            const nombre = (servicio.nombre || "").toLowerCase();
+
+            return servicio.genero === generoSeleccionado &&
+                nombre.includes(texto);
+        });
+
+        resultadosServicios.replaceChildren();
+
+        if (filtrados.length === 0) {
+            mostrarSinResultados(
+                resultadosServicios,
+                "No se encontraron servicios para este género."
+            );
+            return;
+        }
+
+        filtrados.slice(0, 10).forEach(servicio => {
+            const resultado = crearResultado(
+                servicio.nombre,
+                servicio.precio,
+                servicio.genero === "MUJER" ? "Mujer" : "Hombre",
+                servicio.id === servicioSeleccionadoId,
+                () => seleccionarServicio(servicio)
+            );
+
+            resultadosServicios.appendChild(resultado);
+        });
+    }
+
+    // Cambia el género seleccionado para filtrar los servicios.
+    function cambiarGenero(genero) {
+        generoSeleccionado = genero;
+
+        servicioSeleccionadoId = null;
+        servicioSeleccionado.style.display = "none";
+
+        document.getElementById("filtroMujer")
+            .classList.toggle("active", genero === "MUJER");
+
+        document.getElementById("filtroHombre")
+            .classList.toggle("active", genero === "HOMBRE");
+
+        filtrarServicios();
+    }
+
+    // Consulta los detalles y actualiza la tabla y el importe total.
+    async function cargarDetalles() {
+        const detalles = await consultarAPI(
+            "/api/ventas/" + ventaActualId + "/detalles"
+        );
+
+        const venta = await consultarAPI(
+            "/api/ventas/" + ventaActualId
+        );
+
+        detallesActuales = detalles || [];
+
+        tablaDetalles.innerHTML = "";
+
+        if (!detallesActuales.length) {
+            const fila = document.createElement("tr");
+            const celda = document.createElement("td");
+
+            celda.colSpan = 7;
+            celda.className = "text-center text-secondary py-4";
+            celda.textContent = "Esta venta todavía no tiene conceptos.";
+
+            fila.appendChild(celda);
+            tablaDetalles.appendChild(fila);
+
+        } else {
+
+            detallesActuales.forEach(detalle => {
+                const fila = document.createElement("tr");
+
+                anadirCelda(fila, detalle.tipoConcepto);
+                anadirCelda(fila, detalle.nombreConcepto);
+                anadirCelda(fila, detalle.genero || "-");
+
+                anadirCelda(
+                    fila,
+                    formatoImporte(detalle.precioUnitario)
+                );
+
+                const celdaCantidad = document.createElement("td");
+                const inputCantidad = document.createElement("input");
+
+                inputCantidad.type = "number";
+                inputCantidad.min = "1";
+                inputCantidad.step = "1";
+                inputCantidad.value = detalle.cantidad;
+                inputCantidad.className = "form-control form-control-sm";
+                inputCantidad.style.width = "85px";
+
+                let avisoStockDetalle = null;
+
+                if (detalle.tipoConcepto === "PRODUCTO") {
+                    const stockMaximo =
+                        calcularStockDisponibleEnVenta(
+                            detalle.conceptoId,
+                            detalle.id
+                        );
+
+                    inputCantidad.max = stockMaximo;
+
+                    const ayudaStock = document.createElement("small");
+                    ayudaStock.className = "stock-disponible";
+                    ayudaStock.textContent =
+                        "Máximo: " + stockMaximo;
+
+                    avisoStockDetalle = document.createElement("div");
+                    avisoStockDetalle.className =
+                        "alert alert-danger mensaje-stock-local";
+                    avisoStockDetalle.setAttribute("role", "alert");
+
+                    celdaCantidad.appendChild(inputCantidad);
+                    celdaCantidad.appendChild(ayudaStock);
+                    celdaCantidad.appendChild(avisoStockDetalle);
+
+                } else {
+                    celdaCantidad.appendChild(inputCantidad);
+                }
+
+                fila.appendChild(celdaCantidad);
+
+                anadirCelda(
+                    fila,
+                    formatoImporte(detalle.subtotal)
+                );
+
+                const celdaAcciones = document.createElement("td");
+
+                const botonGuardar = document.createElement("button");
+                botonGuardar.type = "button";
+                botonGuardar.textContent = "Guardar";
+                botonGuardar.className =
+                    "btn btn-sm btn-outline-primary me-1";
+
+                botonGuardar.addEventListener("click", async function () {
+                    const cantidad = Number(inputCantidad.value);
+
+                    if (!Number.isInteger(cantidad) || cantidad <= 0) {
+                        if (avisoStockDetalle) {
+                            mostrarAvisoStock(
+                                avisoStockDetalle,
+                                "La cantidad debe ser un número entero positivo."
+                            );
+                        } else {
+                            mostrarMensajeEdicion(
+                                "La cantidad debe ser un número entero positivo.",
+                                "danger"
+                            );
+                        }
+                        return;
+                    }
+
+                    try {
+                        ocultarMensajeEdicion();
+
+                        if (detalle.tipoConcepto === "PRODUCTO") {
+                            await actualizarDatosStock();
+
+                            const producto =
+                                buscarProductoPorId(detalle.conceptoId);
+
+                            if (!producto) {
+                                mostrarAvisoStock(
+                                    avisoStockDetalle,
+                                    "Este producto ya no está activo o disponible."
+                                );
+                                return;
+                            }
+
+                            const stockMaximo =
+                                calcularStockDisponibleEnVenta(
+                                    detalle.conceptoId,
+                                    detalle.id
+                                );
+
+                            if (cantidad > stockMaximo) {
+                                mostrarAvisoStock(
+                                    avisoStockDetalle,
+                                    "No hay existencias suficientes. Puedes establecer como máximo " +
+                                    stockMaximo + " unidades de este producto."
+                                );
+                                return;
+                            }
+
+                            ocultarAvisoStock(avisoStockDetalle);
+                        }
+
+                        await consultarAPI(
+                            "/api/ventas/" + ventaActualId +
+                            "/detalles/" + detalle.id,
+                            {
+                                method: "PUT",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+                                body: JSON.stringify({
+                                    cantidad: cantidad
+                                })
+                            }
+                        );
+
+                        mostrarMensajeEdicion(
+                            "Cantidad modificada correctamente.",
+                            "success"
+                        );
+
+                        await cargarDetalles();
+
+                    } catch (error) {
+                        if (avisoStockDetalle) {
+                            mostrarAvisoStock(
+                                avisoStockDetalle,
+                                error.message
+                            );
+                        } else {
+                            mostrarMensajeEdicion(error.message, "danger");
+                        }
+                    }
+                });
+
+                inputCantidad.addEventListener("input", function () {
+                    if (avisoStockDetalle) {
+                        ocultarAvisoStock(avisoStockDetalle);
+                    }
+                });
+
+                const botonEliminar = document.createElement("button");
+                botonEliminar.type = "button";
+                botonEliminar.textContent = "Eliminar";
+                botonEliminar.className =
+                    "btn btn-sm btn-outline-danger";
+
+                botonEliminar.addEventListener("click", async function () {
+                    if (!confirm("¿Deseas eliminar este concepto de la venta?")) {
+                        return;
+                    }
+
+                    try {
+                        ocultarMensajeEdicion();
+
+                        await consultarAPI(
+                            "/api/ventas/" + ventaActualId +
+                            "/detalles/" + detalle.id,
+                            {
+                                method: "DELETE"
+                            }
+                        );
+
+                        mostrarMensajeEdicion(
+                            "Concepto eliminado correctamente.",
+                            "success"
+                        );
+
+                        await cargarDetalles();
+
+                    } catch (error) {
+                        mostrarMensajeEdicion(error.message, "danger");
+                    }
+                });
+
+                celdaAcciones.appendChild(botonGuardar);
+                celdaAcciones.appendChild(botonEliminar);
+
+                fila.appendChild(celdaAcciones);
+                tablaDetalles.appendChild(fila);
+            });
+        }
+
+        document.getElementById("importeTotalEdicion").textContent =
+            formatoImporte(venta.importeTotal);
+    }
+
+    // Reinicia la selección de conceptos al abrir una venta.
+    function reiniciarSelectores() {
+        productoSeleccionadoId = null;
+        servicioSeleccionadoId = null;
+        detallesActuales = [];
+
+        buscarProducto.value = "";
+        buscarServicio.value = "";
+
+        document.getElementById("cantidadProducto").value = 1;
+        document.getElementById("cantidadServicio").value = 1;
+
+        productoSeleccionado.style.display = "none";
+        servicioSeleccionado.style.display = "none";
+
+        ocultarAvisoStock(mensajeStockProducto);
+
+        mostrarSinResultados(
+            resultadosProductos,
+            "Cargando productos..."
+        );
+
+        mostrarSinResultados(
+            resultadosServicios,
+            "Cargando servicios..."
+        );
+    }
+
+    // Abre el modal de edición de una venta.
+    async function abrirEdicion(id) {
+        ocultarMensajeEdicion();
+        ocultarMensajeConfirmacion();
+
+        ventaActualId = id;
+        confirmacionEnCurso = false;
+
+        botonConfirmarVenta.disabled = false;
+        botonConfirmarVenta.textContent = "Continuar y cerrar venta";
+
+        botonAceptarPago.disabled = false;
+        botonAceptarPago.textContent = "Confirmar venta";
+
+        document.getElementById("numeroVentaEdicion").textContent = id;
+
+        tablaDetalles.innerHTML = "";
+
+        reiniciarSelectores();
+
+        cambiarPestana("PRODUCTOS");
+        cambiarGenero("MUJER");
+
+        modalEdicion.showModal();
+
+        try {
+            const venta = await consultarAPI("/api/ventas/" + id);
+
+            if (venta.estado !== "BORRADOR") {
+                throw new Error(
+                    "Solo se pueden editar ventas en estado BORRADOR."
+                );
+            }
+
+            document.getElementById("fechaVentaEdicion").textContent =
+                venta.fechaVenta || "-";
+
+            document.getElementById("usuarioVentaEdicion").textContent =
+                venta.nombreUsuario || "-";
+
+            await Promise.all([
+                cargarProductos(),
+                cargarServicios()
+            ]);
+
+            await cargarDetalles();
+
+        } catch (error) {
+            mostrarMensajeEdicion(error.message, "danger");
+        }
+    }
+
+    // Añade un producto a la venta actual.
+    async function anadirProducto() {
+        ocultarMensajeEdicion();
+        ocultarAvisoStock(mensajeStockProducto);
+
+        const cantidad = Number(cantidadProducto.value);
+
+        if (!productoSeleccionadoId) {
+            mostrarMensajeEdicion(
+                "Busca y selecciona un producto.",
+                "danger"
+            );
+            return;
+        }
+
+        if (!Number.isInteger(cantidad) || cantidad <= 0) {
+            mostrarAvisoStock(
+                mensajeStockProducto,
+                "La cantidad debe ser un número entero positivo."
+            );
+            return;
+        }
+
+        try {
+            await actualizarDatosStock();
+
+            const producto =
+                buscarProductoPorId(productoSeleccionadoId);
+
+            if (!producto) {
+                mostrarAvisoStock(
+                    mensajeStockProducto,
+                    "El producto ya no está activo o no se encuentra disponible."
+                );
+                return;
+            }
+
+            const stockMaximo =
+                calcularStockDisponibleEnVenta(productoSeleccionadoId);
+
+            if (stockMaximo <= 0) {
+                mostrarAvisoStock(
+                    mensajeStockProducto,
+                    "Este producto ya no tiene existencias disponibles para esta venta."
+                );
+                return;
+            }
+
+            if (cantidad > stockMaximo) {
+                mostrarAvisoStock(
+                    mensajeStockProducto,
+                    "No hay existencias suficientes. Puedes añadir como máximo " +
+                    stockMaximo + " unidades de este producto."
+                );
+                return;
+            }
+
+            await consultarAPI(
+                "/api/ventas/" + ventaActualId +
+                "/detalles/productos",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        productoId: Number(productoSeleccionadoId),
+                        cantidad: cantidad
+                    })
+                }
+            );
+
+            productoSeleccionadoId = null;
+            productoSeleccionado.style.display = "none";
+            buscarProducto.value = "";
+            cantidadProducto.value = 1;
+
+            ocultarAvisoStock(mensajeStockProducto);
+
+            mostrarMensajeEdicion(
+                "Producto añadido correctamente.",
+                "success"
+            );
+
+            await actualizarDatosStock();
+            await cargarDetalles();
+
+        } catch (error) {
+            mostrarAvisoStock(
+                mensajeStockProducto,
+                error.message
+            );
+        }
+    }
+
+    // Añade un servicio a la venta actual.
+    async function anadirServicio() {
+        ocultarMensajeEdicion();
+
+        const cantidad =
+            Number(document.getElementById("cantidadServicio").value);
+
+        if (!servicioSeleccionadoId) {
+            mostrarMensajeEdicion(
+                "Busca y selecciona un servicio de depilación.",
+                "danger"
+            );
+            return;
+        }
+
+        if (!Number.isInteger(cantidad) || cantidad <= 0) {
+            mostrarMensajeEdicion(
+                "La cantidad debe ser un número entero positivo.",
+                "danger"
+            );
+            return;
+        }
+
+        try {
+            await consultarAPI(
+                "/api/ventas/" + ventaActualId +
+                "/detalles/servicios",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        servicioId: Number(servicioSeleccionadoId),
+                        cantidad: cantidad
+                    })
+                }
+            );
+
+            servicioSeleccionadoId = null;
+            servicioSeleccionado.style.display = "none";
+            buscarServicio.value = "";
+            document.getElementById("cantidadServicio").value = 1;
+
+            filtrarServicios();
+
+            mostrarMensajeEdicion(
+                "Servicio añadido correctamente.",
+                "success"
+            );
+
+            await cargarDetalles();
+
+        } catch (error) {
+            mostrarMensajeEdicion(error.message, "danger");
+        }
+    }
+
+    // Comprueba los detalles y abre la selección del método de pago.
+    async function confirmarVenta() {
+
+        if (confirmacionEnCurso) {
+            return;
+        }
+
+        ocultarMensajeEdicion();
+        ocultarMensajeConfirmacion();
+
+        try {
+            await cargarDetalles();
+
+            if (!detallesActuales || detallesActuales.length === 0) {
+                mostrarMensajeConfirmacion(
+                    "No se puede completar una venta sin conceptos. Añade al menos un producto o servicio.",
+                    "danger"
+                );
+                return;
+            }
+
+        } catch (error) {
+            mostrarMensajeConfirmacion(
+                "No se han podido comprobar los detalles de la venta: " +
+                error.message,
+                "danger"
+            );
+            return;
+        }
+
+        document.querySelector(
+            'input[name="metodoPago"][value="EFECTIVO"]'
+        ).checked = true;
+
+        ocultarMensajePago();
+
+        modalPago.showModal();
+    }
+
+    // Envía el método de pago y solicita al servidor confirmar la venta.
+    async function procesarConfirmacionVenta() {
+
+        if (confirmacionEnCurso) {
+            return;
+        }
+
+        const metodoPagoSeleccionado =
+            document.querySelector('input[name="metodoPago"]:checked');
+
+        if (!metodoPagoSeleccionado) {
+            mostrarMensajePago(
+                "Selecciona un método de pago para continuar.",
+                "danger"
+            );
+            return;
+        }
+
+        const aceptada = confirm(
+            "¿Deseas confirmar y cerrar esta venta?\n\n" +
+            "Método de pago: " +
+            formatoMetodoPago(metodoPagoSeleccionado.value) + ".\n\n" +
+            "Se comprobarán las existencias y se descontarán automáticamente " +
+            "las unidades de los productos vendidos.\n\n" +
+            "Esta operación no se puede deshacer desde la pantalla de ventas."
+        );
+
+        if (!aceptada) {
+            return;
+        }
+
+        confirmacionEnCurso = true;
+
+        botonConfirmarVenta.disabled = true;
+        botonConfirmarVenta.textContent = "Confirmando venta...";
+
+        botonAceptarPago.disabled = true;
+        botonAceptarPago.textContent = "Procesando...";
+
+        try {
+            const venta = await consultarAPI(
+                "/api/ventas/" + ventaActualId + "/confirmar",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        metodoPago: metodoPagoSeleccionado.value
+                    })
+                }
+            );
+
+            if (!venta || venta.estado !== "COMPLETADA") {
+                throw new Error(
+                    "El servidor no ha confirmado correctamente la venta."
+                );
+            }
+
+            sessionStorage.setItem(
+                "ventaConfirmada",
+                String(venta.id)
+            );
+
+            modalPago.close();
+            modalEdicion.close();
+
+            window.location.reload();
+
+        } catch (error) {
+            confirmacionEnCurso = false;
+
+            botonConfirmarVenta.disabled = false;
+            botonConfirmarVenta.textContent = "Continuar y cerrar venta";
+
+            botonAceptarPago.disabled = false;
+            botonAceptarPago.textContent = "Confirmar venta";
+
+            mostrarMensajePago(
+                "No se ha podido completar la venta: " + error.message,
+                "danger"
+            );
+        }
+    }
+
+    // Gestiona los botones de las filas de la tabla de ventas.
+    document.getElementById("tablaVentas")
+        .addEventListener("click", function (evento) {
+
+            const botonConsultar =
+                evento.target.closest(".btn-consultar");
+
+            const botonEditar =
+                evento.target.closest(".btn-editar");
+
+            const botonEliminar =
+                evento.target.closest(".btn-eliminar");
+
+            if (botonConsultar) {
+                consultarVenta(botonConsultar);
+            }
+
+            if (botonEditar) {
+                abrirEdicion(botonEditar.dataset.id);
+            }
+
+            if (botonEliminar) {
+                eliminarVenta(botonEliminar.dataset.id);
+            }
+        });
+
+    // Eventos de las pestañas.
+    document.getElementById("pestanaProductos")
+        .addEventListener("click", () => cambiarPestana("PRODUCTOS"));
+
+    document.getElementById("pestanaServicios")
+        .addEventListener("click", () => cambiarPestana("SERVICIOS"));
+
+    // Eventos de los filtros de género.
+    document.getElementById("filtroMujer")
+        .addEventListener("click", () => cambiarGenero("MUJER"));
+
+    document.getElementById("filtroHombre")
+        .addEventListener("click", () => cambiarGenero("HOMBRE"));
+
+    // Eventos de búsqueda dinámica.
+    buscarProducto.addEventListener("input", function () {
+        productoSeleccionadoId = null;
+        productoSeleccionado.style.display = "none";
+        ocultarAvisoStock(mensajeStockProducto);
+        filtrarProductos();
+    });
+
+    buscarServicio.addEventListener("input", function () {
+        servicioSeleccionadoId = null;
+        servicioSeleccionado.style.display = "none";
+        filtrarServicios();
+    });
+
+    // Limpia los avisos cuando el usuario modifica la cantidad.
+    cantidadProducto.addEventListener("input", function () {
+        ocultarAvisoStock(mensajeStockProducto);
+    });
+
+    // Eventos generales.
+    document.getElementById("nuevaVenta")
+        .addEventListener("click", registrarVenta);
+
+    document.getElementById("cerrarModal")
+        .addEventListener("click", () => modalVenta.close());
+
+    document.getElementById("cancelarModal")
+        .addEventListener("click", () => modalVenta.close());
+
+    // Cierra la edición y actualiza el historial de ventas.
+    document.getElementById("cerrarEdicion")
+        .addEventListener("click", () => {
+            modalEdicion.close();
+            window.location.reload();
+        });
+
+    // Cerrar el modal sin confirmar no descuenta existencias.
+    document.getElementById("finalizarEdicion")
+        .addEventListener("click", () => {
+            modalEdicion.close();
+            window.location.reload();
+        });
+
+    // Cerrar la selección de pago permite volver a editar la venta.
+    document.getElementById("cerrarModalPago")
+        .addEventListener("click", () => modalPago.close());
+
+    document.getElementById("cancelarPago")
+        .addEventListener("click", () => modalPago.close());
+
+    document.getElementById("anadirProducto")
+        .addEventListener("click", anadirProducto);
+
+    document.getElementById("anadirServicio")
+        .addEventListener("click", anadirServicio);
+
+    botonConfirmarVenta.addEventListener(
+        "click",
+        confirmarVenta
+    );
+
+    botonAceptarPago.addEventListener(
+        "click",
+        procesarConfirmacionVenta
+    );
+
+});
+</script>
+
+</body>
+</html>

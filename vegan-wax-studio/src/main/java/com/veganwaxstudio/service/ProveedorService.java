@@ -5,6 +5,8 @@ import com.veganwaxstudio.repository.ProveedorRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 // Servicio encargado de consultar y validar los proveedores de materiales.
 @Service
 @Transactional
@@ -12,9 +14,15 @@ public class ProveedorService {
 
     private final ProveedorRepository proveedorRepository;
 
-    // Constructor que permite inyectar el repositorio de proveedores.
+    // Constructor para inyectar el repositorio de proveedores.
     public ProveedorService(ProveedorRepository proveedorRepository) {
         this.proveedorRepository = proveedorRepository;
+    }
+
+    // Consulta todos los proveedores registrados.
+    @Transactional(readOnly = true)
+    public List<Proveedor> consultarTodos() {
+        return proveedorRepository.findAll();
     }
 
     // Busca un proveedor por su identificador y comprueba que exista y esté activo.

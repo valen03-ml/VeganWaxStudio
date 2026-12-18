@@ -1,14 +1,15 @@
-
 package com.veganwaxstudio.service;
 
 import com.veganwaxstudio.entity.CategoriaProducto;
 import com.veganwaxstudio.entity.Producto;
 import com.veganwaxstudio.repository.CategoriaProductoRepository;
 import com.veganwaxstudio.repository.ProductoRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 // Servicio que contiene la lógica de negocio para gestionar productos.
 @Service
@@ -21,23 +22,14 @@ public class ProductoService {
     public ProductoService(
             ProductoRepository productoRepository,
             CategoriaProductoRepository categoriaProductoRepository) {
+
         this.productoRepository = productoRepository;
         this.categoriaProductoRepository = categoriaProductoRepository;
     }
 
-    // Registra un producto después de comprobar su referencia y categoría.
+    // Registra un producto y genera automáticamente su código de referencia.
     @Transactional
     public Producto registrar(Producto producto) {
-
-        // Elimina espacios al principio y al final de la referencia.
-        producto.setCodigoReferencia(producto.getCodigoReferencia().trim());
-
-        // Comprueba que no exista otro producto con la misma referencia.
-        if (productoRepository.existsByCodigoReferenciaIgnoreCase(
-                producto.getCodigoReferencia())) {
-            throw new IllegalArgumentException(
-                    "Ya existe un producto con ese código de referencia");
-        }
 
         // Comprueba que la categoría indicada exista.
         Long categoriaId = producto.getCategoria().getId();
@@ -58,8 +50,28 @@ public class ProductoService {
         // Establece el producto como activo al registrarlo.
         producto.setActivo(true);
 
-        // Guarda el producto y devuelve el registro persistido.
-        return productoRepository.save(producto);
+        // Asigna temporalmente un código único para poder guardar el producto
+        // y obtener el identificador autogenerado por la base de datos.
+        producto.setCodigoReferencia("TEMP-" + UUID.randomUUID());
+
+        // Guarda el producto y fuerza la escritura para obtener su identificador.
+        Producto productoGuardado = productoRepository.saveAndFlush(producto);
+
+        // Utiliza el identificador para proponer el código definitivo.
+        long numeroCodigo = productoGuardado.getId();
+        String codigoGenerado;
+
+        // Comprueba que el código generado no esté ya utilizado.
+        do {
+            codigoGenerado = String.format("PROD-%04d", numeroCodigo);
+            numeroCodigo++;
+        } while (productoRepository.existsByCodigoReferenciaIgnoreCase(codigoGenerado));
+
+        // Asigna el código definitivo generado por el sistema.
+        productoGuardado.setCodigoReferencia(codigoGenerado);
+
+        // Guarda el producto con su código definitivo.
+        return productoRepository.save(productoGuardado);
     }
 
     // Consulta todos los productos registrados, activos e inactivos.
@@ -83,25 +95,25 @@ public class ProductoService {
 
         // Busca el producto que se desea modificar.
         Producto producto = productoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("El producto indicado no existe"));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El producto indicado no existe"));
 
-        // Comprueba que el código de referencia no pertenezca a otro producto.
-        if (productoRepository.existsByCodigoReferenciaIgnoreCaseAndIdNot(
-                datosActualizados.getCodigoReferencia().trim(), id)) {
-            throw new IllegalArgumentException("Ya existe otro producto con ese código de referencia");
-        }
-
-        // Busca la categoría indicada y comprueba que esté activa.
+        // Busca la categoría indicada.
         Long categoriaId = datosActualizados.getCategoria().getId();
-        CategoriaProducto categoria = categoriaProductoRepository.findById(categoriaId)
-                .orElseThrow(() -> new IllegalArgumentException("La categoría indicada no existe"));
 
+        CategoriaProducto categoria = categoriaProductoRepository.findById(categoriaId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La categoría indicada no existe"));
+
+        // Impide asignar productos a categorías que estén desactivadas.
         if (!Boolean.TRUE.equals(categoria.getActivo())) {
-            throw new IllegalArgumentException("No se pueden asignar productos a una categoría inactiva");
+            throw new IllegalArgumentException(
+                    "No se pueden asignar productos a una categoría inactiva");
         }
 
-        // Actualiza los datos del producto sin modificar sus existencias ni su estado.
-        producto.setCodigoReferencia(datosActualizados.getCodigoReferencia().trim());
+        // Actualiza los datos del producto.
+        // El código de referencia se conserva y no puede modificarse.
+        // Tampoco se modifican las existencias ni el estado.
         producto.setNombre(datosActualizados.getNombre());
         producto.setDescripcion(datosActualizados.getDescripcion());
         producto.setMarca(datosActualizados.getMarca());
@@ -112,17 +124,26 @@ public class ProductoService {
         return productoRepository.save(producto);
     }
 
-    // Desactiva un producto sin eliminarlo de la base de datos.
+    // Desactiva un producto únicamente cuando no tiene existencias.
     @Transactional
     public Producto desactivar(Long id) {
 
         // Busca el producto que se desea desactivar.
         Producto producto = productoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("El producto indicado no existe"));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El producto indicado no existe"));
 
         // Comprueba que el producto esté activo.
         if (!Boolean.TRUE.equals(producto.getActivo())) {
-            throw new IllegalArgumentException("El producto ya está desactivado");
+            throw new IllegalArgumentException(
+                    "El producto ya está desactivado");
+        }
+
+        // Impide desactivar el producto si todavía tiene existencias.
+        // Solo se permite desactivarlo cuando la cantidad disponible es cero.
+        if (!Integer.valueOf(0).equals(producto.getCantidadDisponible())) {
+            throw new IllegalArgumentException(
+                    "No se puede desactivar un producto que todavía tiene existencias");
         }
 
         // Cambia su estado a inactivo y conserva toda su información.
@@ -138,11 +159,13 @@ public class ProductoService {
 
         // Busca el producto que se desea reactivar.
         Producto producto = productoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("El producto indicado no existe"));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El producto indicado no existe"));
 
         // Comprueba que el producto esté desactivado.
         if (Boolean.TRUE.equals(producto.getActivo())) {
-            throw new IllegalArgumentException("El producto ya está activo");
+            throw new IllegalArgumentException(
+                    "El producto ya está activo");
         }
 
         // Cambia su estado a activo.

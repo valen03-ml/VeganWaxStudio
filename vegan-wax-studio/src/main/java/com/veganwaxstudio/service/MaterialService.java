@@ -133,7 +133,7 @@ public class MaterialService {
         return materialRepository.save(material);
     }
 
-    // Desactiva un material sin eliminar su información ni sus existencias.
+    // Desactiva un material únicamente cuando no tiene existencias.
     public Material desactivar(Long id) {
 
         // Busca el material que se desea desactivar.
@@ -145,6 +145,13 @@ public class MaterialService {
         if (!Boolean.TRUE.equals(material.getActivo())) {
             throw new IllegalArgumentException(
                     "El material ya está desactivado");
+        }
+
+        // Impide desactivar el material si todavía tiene existencias.
+        // Solo se permite desactivarlo cuando la cantidad disponible es cero.
+        if (!Integer.valueOf(0).equals(material.getCantidadDisponible())) {
+            throw new IllegalArgumentException(
+                    "No se puede desactivar un material que todavía tiene existencias");
         }
 
         // Cambia su estado a inactivo.
